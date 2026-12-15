@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 2,
+  "id": "workspace-handoff",
+  "name": "Workspace Handoff",
+  "version": "0.1.0",
+  "description": "Codex-Chats und Git-Änderungen zwischen verbundenen Orca-Hosts übertragen. Nutzt Orcas interne Verbindungen und führt Git- und Shell-Befehle in beiden Workspaces aus.",
+  "engines": { "orca": ">=1.4.310" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "build/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "workspace-handoff",
+        "title": "Workspace Handoff",
+        "icon": "layers",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  },
+  "capabilities": [{ "kind": "notifications:show" }]
+}

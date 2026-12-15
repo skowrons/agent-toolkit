@@ -1,0 +1,28 @@
+{
+  "name": "@skowrons/orca-plugins",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "plugins/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "types": "npm run types --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
+    "test": "node --test tests/*.test.ts",
+    "test:orca": "npm run test:orca --workspaces --if-present",
+    "test:e2e": "npm run build && node --test tests/*.e2e.ts",
+    "check": "npm run types && npm run typecheck && npm run build && npm test && npm run test:orca",
+    "format": "prettier --write \"packages/*/src/**/*.ts\" \"plugins/*/src/**/*.{ts,tsx}\" \"tests/**/*.ts\" \"scripts/*.mjs\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.6.2"
+  }
+}
