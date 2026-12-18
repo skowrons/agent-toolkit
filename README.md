@@ -4,6 +4,7 @@ Dieses Monorepo enthält lokale Erweiterungen für Orca. Der erste Plugin-Worker
 
 | Pfad | Inhalt |
 | --- | --- |
+| [plugins/host-monitor](plugins/host-monitor/README.md) | CPU, RAM, Laufwerke und Prozesse lokaler und gekoppelter Hosts in der rechten Seitenleiste |
 | [plugins/workspace-handoff](plugins/workspace-handoff/README.md) | Seitenleiste, Worker und Bedienung |
 | [packages/orca-runtime-client](packages/orca-runtime-client/src/index.ts) | Zugriff auf die installierte Orca-Runtime und die bestehenden Kopplungen |
 | [tests](tests) | Git-Tests und isolierte Tests mit echten Orca- und Codex-Prozessen |
@@ -26,7 +27,7 @@ npm run check
 npm run test:e2e
 ```
 
-Vorausgesetzt wird zusätzlich das ausführbare Programm `codex`. Die Tests legen eigene temporäre Home-Verzeichnisse, Git-Repositories, zwei Loopback-Server pro Test und ein isoliertes Pairing an. Codex nutzt einen lokalen HTTP-Testserver mit festen Antworten. Die Tests prüfen auch den Inhalt der nächsten Modellanfrage. Ein produktives Modell, persönliche Logins und echte Repos werden dazu nicht benötigt.
+Für die Integrationstests werden `codex` und Google Chrome benötigt. Der Host Monitor wird mit einem gekoppelten Loopback-Server und in zwei Panelbreiten mit einer simulierten Orca-Bridge geprüft. Die Handoff-Tests legen eigene temporäre Home-Verzeichnisse, Git-Repositories, zwei Loopback-Server pro Test und ein isoliertes Pairing an. Codex nutzt einen lokalen HTTP-Testserver mit festen Antworten. Die Tests prüfen auch den Inhalt der nächsten Modellanfrage. Ein produktives Modell, persönliche Logins und echte Repos werden dazu nicht benötigt.
 
 Bei Änderungen am Runtime-Client immer die Integrationstests ausführen. Er greift auf interne, versionsabhängige Module der installierten Orca-App zu. Der Worker hängt zur Laufzeit nur von Orca und eingebauten Node-Modulen ab.
 

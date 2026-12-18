@@ -1,0 +1,15 @@
+{
+  "name": "@skowrons/host-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@skowrons/orca-runtime-client": "0.1.0"
+  },
+  "scripts": {
+    "types": "orca plugin types . --json",
+    "build": "node ../../scripts/build.mjs",
+    "typecheck": "tsc -p .",
+    "test:orca": "orca plugin test . --json && orca plugin check . --json && orca plugin check ../../dist/host-monitor --json && orca plugin validate ../../dist/host-monitor --json"
+  }
+}

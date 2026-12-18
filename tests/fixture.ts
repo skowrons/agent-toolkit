@@ -81,7 +81,7 @@ export function fixture() {
       { cwd: dir, env: vars, detached: true, stdio: ['ignore', 'pipe', 'ignore'] }
     )
     children.push(proc)
-    const timeout = setTimeout(() => proc.kill('SIGTERM'), 30_000)
+    const timeout = setTimeout(() => proc.kill('SIGTERM'), 90_000)
     try {
       for await (const line of createInterface({ input: proc.stdout })) {
         if (!line.startsWith('{')) continue

@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "id": "host-monitor",
+  "name": "Host Monitor",
+  "version": "0.1.0",
+  "description": "CPU, RAM, Laufwerke und Prozesse lokal und auf gekoppelten Orca-Hosts. Verwendet dort ein eigenes Hintergrundterminal mit lesenden Systembefehlen.",
+  "engines": { "orca": ">=1.4.312" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "build/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "monitor",
+        "title": "Host Monitor",
+        "icon": "activity",
+        "entry": "src/panel.html",
+        "ui": "html",
+        "whenHidden": "close"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "usage",
+        "text": "Monitor",
+        "alignment": "left",
+        "icon": "gauge",
+        "tooltip": "Host Monitor in der rechten Seitenleiste öffnen"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "storage:own" },
+    { "kind": "notifications:show" }
+  ]
+}

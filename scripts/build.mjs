@@ -25,13 +25,21 @@ await build({
   external: ['orca', 'orca/*']
 })
 await rm(out, { recursive: true, force: true })
-for (const file of [
-  'orca-plugin.json',
-  'README.md',
-  manifest.main,
-  'src/panel.tsx',
-  'src/protocol.ts'
-]) {
+const panel = manifest.contributes.panels[0]
+const files = [panel.entry]
+if (panel.ui === 'html') {
+  await build({
+    entryPoints: [join(src, 'src/panel.ts')],
+    outfile: join(src, 'build/panel.js'),
+    bundle: true,
+    platform: 'browser',
+    target: 'es2022'
+  })
+  files.push('build/panel.js', 'src/panel.css')
+} else {
+  files.push('src/protocol.ts')
+}
+for (const file of ['orca-plugin.json', 'README.md', manifest.main, ...files]) {
   await mkdir(join(out, file, '..'), { recursive: true })
   await copyFile(join(src, file), join(out, file))
 }

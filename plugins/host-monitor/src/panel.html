@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Host Monitor</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Host Monitor</strong>
+      <button id="refresh" title="Aktualisieren" aria-label="Aktualisieren">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6" />
+        </svg>
+      </button>
+      <button id="settings" title="Einstellungen" aria-label="Einstellungen" aria-expanded="false">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 7h3m4 0h9M4 17h9m4 0h3" />
+          <circle cx="9" cy="7" r="2" />
+          <circle cx="15" cy="17" r="2" />
+        </svg>
+      </button>
+    </header>
+    <aside role="alert" hidden></aside>
+    <form hidden>
+      <h2>Hosts und Reihenfolge</h2>
+      <div id="order"></div>
+      <h2>Schwellwerte in %</h2>
+      <div class="limits"><span></span><span>Warnung</span><span>Kritisch</span></div>
+      <label class="notify"
+        ><input type="checkbox" name="notify" /> Bei kritischer Auslastung benachrichtigen</label
+      >
+      <p>Messung und Meldungen laufen bei geöffnetem Panel.</p>
+      <div class="actions">
+        <button type="button" id="cancel">Abbrechen</button><button type="submit">Speichern</button>
+      </div>
+    </form>
+    <main></main>
+    <footer>Verbindungen werden geladen …</footer>
+    <script src="../build/panel.js"></script>
+  </body>
+</html>
