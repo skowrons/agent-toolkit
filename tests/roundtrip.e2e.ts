@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { review, transfer } from '../plugins/workspace-handoff/src/handoff.ts'
+import { completed, compare } from '../plugins/workspace-handoff/src/history.ts'
 import { sources } from '../plugins/workspace-handoff/src/catalog.ts'
 
 test(
@@ -56,7 +57,14 @@ test(
       assert.equal(git(join(there.wt.path, 'web'), 'show', ':sample'), 'staged')
       assert.equal(readFileSync(join(there.wt.path, 'web', 'sample'), 'utf-8'), 'work\n')
       assert.deepEqual(readFileSync(join(there.wt.path, 'web', 'binary')), payload)
+      const task = completed([], p, result)
+      const before = await compare(n.fleet, task)
+      assert.equal(before.currentChanged, false)
+      assert.equal(before.previousChanged, false)
       writeFileSync(join(there.wt.path, 'shared', 'sample'), 'on server\n')
+      const changed = await compare(n.fleet, task)
+      assert.equal(changed.currentChanged, true)
+      assert.equal(changed.previousChanged, false)
       const p2 = await review(n.fleet, {
         from: b.r.id,
         to: a.r.id,

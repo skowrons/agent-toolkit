@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { posix } from 'node:path'
 import type { Runtime } from '@skowrons/orca-runtime-client'
 import { arg, sha, Stage } from './channel.ts'
+import type { ChatState } from './protocol.ts'
 
 export type Session = {
   agent: string
@@ -54,29 +55,31 @@ type Page = {
   latestTurn?: { status?: string }
   backgroundTasks?: { status?: string }[]
 }
+export function chatState(page: Page): ChatState {
+  if (page.actionablePromptIds?.length) return 'input'
+  if (page.queuedMessages?.length) return 'queued'
+  if (page.backgroundTasks && !Array.isArray(page.backgroundTasks)) return 'unavailable'
+  if (page.working || page.backgroundTasks?.some((t) => t.status === 'running')) return 'working'
+  return page.working === false && page.liveCursor?.epoch ? 'ready' : 'unavailable'
+}
 export function idleCursor(page: Page) {
-  if (
-    page.working !== false ||
-    page.queuedMessages?.length ||
-    page.actionablePromptIds?.length ||
-    (page.backgroundTasks &&
-      (!Array.isArray(page.backgroundTasks) ||
-        page.backgroundTasks.some((t) => t.status === 'running'))) ||
-    !page.liveCursor?.epoch
-  )
+  if (chatState(page) !== 'ready')
     throw new Error(
       'Bitte zuerst die laufende Codex-Aufgabe beenden und offene Rückfragen oder Warteschlangen klären.'
     )
   return page.liveCursor.epoch + '-' + page.liveCursor.sequence
 }
-export async function stopped(r: Runtime, sessionId: string) {
+export async function chatPage(r: Runtime, sessionId: string) {
   const res = await r.call<{ ok: boolean; page: Page }>('agentSession.history', {
     sessionId,
     direction: 'tail',
     limit: 4
   })
   if (!res.ok) throw new Error('Der Quellchat ist nicht mehr verfügbar.')
-  return idleCursor(res.page)
+  return res.page
+}
+export async function stopped(r: Runtime, sessionId: string) {
+  return idleCursor(await chatPage(r, sessionId))
 }
 
 export async function stageLog(stage: Stage, s: Session) {

@@ -1,5 +1,7 @@
 import {
   atom,
+  Collapsible,
+  type PanelContext,
   read,
   set,
   plugin,
@@ -22,8 +24,23 @@ import {
   Input,
   RelativeTime
 } from 'orca'
-import type { Chat, Option, Receipt, Result, Review, Progress as Step, Job } from './protocol'
+import type {
+  HistoryItem,
+  Comparison,
+  Reminder,
+  Chat,
+  Option,
+  Receipt,
+  Result,
+  Review,
+  Progress as Step,
+  Job
+} from './protocol'
 
+const tasks = atom<HistoryItem[]>([])
+const browsing = atom(true)
+const removing = atom('')
+const comparison = atom<{ id: string; result: Comparison } | null>(null)
 const hosts = atom<Option[]>([])
 const from = atom('local'),
   to = atom('')
@@ -58,6 +75,8 @@ async function run(label: string, work: () => Promise<void>) {
   }
 }
 function reset() {
+  set(removing, '')
+  set(comparison, null)
   set(loaded, false)
   set(chats, [])
   set(projects, [])
@@ -74,16 +93,18 @@ function reset() {
 async function reload() {
   reset()
   await run('Hosts laden', async () => {
+    set(tasks, value(await plugin.request('handoff.history')))
     const available = value(await plugin.request('handoff.hosts'))
     set(hosts, available)
     if (!available.some((h) => h.value === read(from))) set(from, 'local')
     if (!available.some((h) => h.value === read(to)) || read(to) === read(from)) set(to, '')
   })
-  if (read(to)) await load()
+  if (read(to) && !read(browsing) && !read(error)) await load()
 }
 
-async function load(preferred?: string) {
+async function load(preferred?: string, preferredRepo?: string) {
   reset()
+  set(browsing, false)
   if (!read(to) || !read(from)) return
   await run('Chats und Projekte laden', async () => {
     const [source, target] = await Promise.all([
@@ -94,9 +115,14 @@ async function load(preferred?: string) {
       options = value(target)
     set(chats, list)
     set(projects, options)
-    if (preferred && list.some((c) => c.value === preferred)) set(chat, preferred)
+    if (preferred && !list.some((c) => c.value === preferred))
+      throw new Error('Der gespeicherte Chat ist nicht verfügbar. Bitte den Workspace prüfen.')
+    if (preferredRepo && !options.some((p) => p.value === preferredRepo))
+      throw new Error('Das gespeicherte Zielprojekt ist nicht verfügbar.')
+    if (preferred) set(chat, preferred)
     else if (list.length === 1) set(chat, list[0].value)
-    if (options.length === 1) set(repo, options[0].value)
+    if (preferredRepo) set(repo, preferredRepo)
+    else if (options.length === 1) set(repo, options[0].value)
     set(loaded, true)
   })
 }
@@ -151,17 +177,272 @@ async function start(id: string) {
     await follow(id, value(response))
   })
 }
-export function setup() {
+export function setup(ctx: PanelContext) {
+  ctx.subscriptions.push(plugin.on('handoff.changed', (items) => set(tasks, items)))
   if (!read(ticket)) {
     void reload()
     return
   }
   void run('Status abrufen', async () => {
+    set(tasks, value(await plugin.request('handoff.history')))
     set(hosts, value(await plugin.request('handoff.hosts')))
     await follow(read(ticket))
   })
 }
 
+async function showHistory() {
+  set(browsing, true)
+  await reload()
+}
+async function remind(next: Reminder) {
+  await run('Vormerkung speichern', async () => {
+    set(tasks, value(await plugin.request('handoff.remind', next, { timeoutMs: 90000 })))
+    reset()
+    set(browsing, true)
+  })
+}
+async function prepare(next: Reminder) {
+  if (![next.from, next.to].every((id) => read(hosts).some((h) => h.value === id))) {
+    set(error, 'Host nicht verbunden. Kopplung prüfen und neu laden.')
+    return
+  }
+  set(from, next.from)
+  set(to, next.to)
+  await load(next.chat, next.repo)
+}
+const statusLabels = {
+  ready: 'Chat frei',
+  working: 'Arbeitet',
+  input: 'Braucht Eingabe',
+  queued: 'Warteschlange',
+  unavailable: 'Nicht erreichbar'
+}
+
+function Changes({ result }: { result: Comparison }) {
+  const both = result.currentChanged && result.previousChanged
+  return (
+    <Callout
+      tone={result.previousChanged ? 'warning' : 'neutral'}
+      title={
+        both
+          ? 'Beide Arbeitsstände geändert'
+          : result.previousChanged
+            ? 'Frühere Quelle geändert'
+            : result.currentChanged
+              ? 'Nur das Ziel geändert'
+              : 'Beide Stände unverändert'
+      }
+    >
+      <Text size="xs">
+        {result.previous} · {result.previousChanged ? 'geändert' : 'unverändert'}
+      </Text>
+      <Text size="xs">
+        {result.current} · {result.currentChanged ? 'geändert' : 'unverändert'}
+      </Text>
+      {result.previousChanged ? (
+        <Text size="sm">
+          Prüfe die frühere Kopie. Die Übergabe führt Änderungen nicht zusammen.
+        </Text>
+      ) : null}
+    </Callout>
+  )
+}
+
+function TaskCard({ task }: { task: HistoryItem }) {
+  const locked = !!read(busy)
+  const { id, state, route, next } = task
+  const compared = read(comparison)
+  const watched = task.reminder !== 'off'
+  const first = route.length === 1
+  const returning = !first && route[route.length - 2].host === task.destination
+  const last = route[route.length - 1]
+  return (
+    <Box border radius="md" padding="md" gap="sm">
+      <Row justify="between" wrap>
+        <Text weight="semibold" truncate>
+          {task.project}
+        </Text>
+        <Badge
+          tone={
+            state === 'input'
+              ? 'warning'
+              : state === 'working'
+                ? 'accent'
+                : state === 'ready'
+                  ? 'success'
+                  : 'neutral'
+          }
+        >
+          {state ? statusLabels[state] : 'Status abrufen'}
+        </Badge>
+      </Row>
+      <Text size="sm">{task.title}</Text>
+      <Row justify="between" wrap>
+        <Text size="sm" weight="medium" truncate>
+          {task.host} · {task.workspace}
+        </Text>
+        <RelativeTime at={last.at} muted />
+      </Row>
+      {watched ? (
+        <Text size="xs" tone="accent">
+          {task.reminder === 'notified' ? 'Bereits gemeldet' : 'Vorgemerkt'} → {task.destination}
+        </Text>
+      ) : null}
+      <Row wrap gap="xs">
+        <Button
+          size="sm"
+          variant="outline"
+          icon="open-external"
+          disabled={locked}
+          onPress={() =>
+            run('Fenster öffnen', async () => {
+              value(await plugin.request('handoff.openTask', { id }))
+            })
+          }
+        >
+          Öffnen
+        </Button>
+        <Button size="sm" tone="accent" disabled={locked} onPress={() => prepare(next)}>
+          {returning ? 'Rückweg vorbereiten' : 'Übergabe vorbereiten'}
+        </Button>
+      </Row>
+      {compared?.id === id ? <Changes result={compared.result} /> : null}
+      <Row justify="between" wrap gap="xs">
+        {watched ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={locked}
+            onPress={() =>
+              run('Vormerkung aufheben', async () => {
+                set(tasks, value(await plugin.request('handoff.cancel', { id })))
+              })
+            }
+          >
+            Vormerkung aufheben
+          </Button>
+        ) : (
+          <Button
+            icon="bell"
+            variant="ghost"
+            size="sm"
+            disabled={locked}
+            onPress={() => remind(next)}
+          >
+            Rückgabe vormerken
+          </Button>
+        )}
+        {first ? null : (
+          <IconButton
+            label="Letzte zwei Stände vergleichen"
+            variant="outline"
+            size="sm"
+            icon="branch"
+            disabled={locked}
+            onPress={() =>
+              run('Git-Stände vergleichen', async () => {
+                set(comparison, null)
+                const result = value(
+                  await plugin.request('handoff.compare', { id }, { timeoutMs: 120000 })
+                )
+                set(comparison, { id, result })
+              })
+            }
+          />
+        )}
+      </Row>
+      {!first ? (
+        <Stack gap="sm">
+          <Collapsible
+            title={
+              'Verlauf · ' +
+              route
+                .slice(-2)
+                .map((p) => p.host)
+                .join(' → ')
+            }
+          >
+            <Stack gap="xs">
+              {route.map((p, i) => (
+                <Row key={String(i)} wrap justify="between">
+                  <Text size="xs">
+                    {p.host} · {p.workspace}
+                  </Text>
+                  <RelativeTime at={p.at} muted />
+                </Row>
+              ))}
+            </Stack>
+            {read(removing) === id ? (
+              <Stack gap="xs">
+                <Text size="xs">
+                  Verlauf und Vormerkung entfernen? Workspaces und Chats bleiben erhalten.
+                </Text>
+                <Row wrap>
+                  <Button
+                    size="sm"
+                    tone="danger"
+                    disabled={locked}
+                    onPress={() =>
+                      run('Eintrag entfernen', async () => {
+                        set(tasks, value(await plugin.request('handoff.forget', { id })))
+                        set(removing, '')
+                      })
+                    }
+                  >
+                    Entfernen
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={locked}
+                    onPress={() => set(removing, '')}
+                  >
+                    Abbrechen
+                  </Button>
+                </Row>
+              </Stack>
+            ) : (
+              <Button size="sm" variant="ghost" disabled={locked} onPress={() => set(removing, id)}>
+                Aus Verlauf entfernen
+              </Button>
+            )}
+          </Collapsible>
+        </Stack>
+      ) : null}
+    </Box>
+  )
+}
+function History() {
+  return (
+    <Stack gap="md">
+      <Row justify="between">
+        <Heading>Aufgaben</Heading>
+        <IconButton
+          icon="refresh"
+          label="Status aktualisieren"
+          disabled={!!read(busy)}
+          onPress={showHistory}
+        />
+      </Row>
+      <Button
+        icon="add"
+        tone="accent"
+        disabled={!!read(busy)}
+        onPress={() => {
+          reset()
+          set(to, '')
+          set(from, 'local')
+          set(browsing, false)
+        }}
+      >
+        Neue Übergabe
+      </Button>
+      {read(tasks).map((t) => (
+        <TaskCard key={t.id} task={t} />
+      ))}
+    </Stack>
+  )
+}
 function Route() {
   const disabled = !!read(busy)
   const options = read(hosts)
@@ -302,6 +583,20 @@ function Picker() {
       <Button icon="next" tone="accent" disabled={disabled || !c || !read(repo)} onPress={preview}>
         Übergabe prüfen
       </Button>
+      <Button
+        icon="bell"
+        variant="outline"
+        disabled={disabled || !c || !read(repo)}
+        onPress={() =>
+          remind({ from: read(from), to: read(to), chat: read(chat), repo: read(repo) })
+        }
+      >
+        Übergabe vormerken
+      </Button>
+      <Text size="xs" muted>
+        Du wirst benachrichtigt, sobald der Chat frei ist. Dateien und Folgeauftrag wählst du bei
+        der Prüfung.
+      </Text>
     </Stack>
   )
 }
@@ -348,6 +643,11 @@ function Confirm({ review }: { review: Review }) {
           ) : null}
         </Stack>
       ))}
+      {review.warning ? (
+        <Callout title="Arbeitsstände prüfen" tone="warning" icon="warning">
+          <Text>{review.warning}</Text>
+        </Callout>
+      ) : null}
       {review.duplicate ? (
         <Text>Diese Sitzung existiert am Ziel. Die Kopie erhält eine eigene Codex-ID.</Text>
       ) : null}
@@ -392,6 +692,7 @@ function Confirm({ review }: { review: Review }) {
   )
 }
 function Success({ done }: { done: Receipt }) {
+  const saved = read(tasks).find((t) => t.next.from === done.hostId && t.next.chat === done.session)
   return (
     <Stack gap="md">
       <Callout title="Workspace übergeben" icon="check" tone="success">
@@ -399,6 +700,11 @@ function Success({ done }: { done: Receipt }) {
           {done.host} · {done.name}
         </Text>
       </Callout>
+      {done.historyError ? (
+        <Callout tone="warning" title="Verlauf nicht gespeichert">
+          <Text>Die Übertragung war erfolgreich. Merke dir den Ziel-Workspace.</Text>
+        </Callout>
+      ) : null}
       <Text>
         {done.repositories} Repos · {Math.ceil(done.bytes / 1024)} KiB
       </Text>
@@ -422,13 +728,27 @@ function Success({ done }: { done: Receipt }) {
       >
         Im neuen Fenster öffnen
       </Button>
-      {read(to) ? (
-        <Button disabled={!!read(busy)} variant="outline" onPress={() => swap(done.session)}>
+      {saved || read(to) ? (
+        <Button
+          disabled={!!read(busy)}
+          variant="outline"
+          onPress={() => (saved ? prepare(saved.next) : swap(done.session))}
+        >
           Rückweg vorbereiten
         </Button>
       ) : null}
-      <Button disabled={!!read(busy)} variant="ghost" onPress={reload}>
-        Neue Übergabe
+      {saved && saved.reminder === 'off' ? (
+        <Button
+          icon="bell"
+          variant="ghost"
+          disabled={!!read(busy)}
+          onPress={() => remind(saved.next)}
+        >
+          Rückgabe vormerken
+        </Button>
+      ) : null}
+      <Button disabled={!!read(busy)} variant="ghost" onPress={showHistory}>
+        Zum Verlauf
       </Button>
     </Stack>
   )
@@ -458,8 +778,15 @@ export default function Panel() {
         <Success done={done} />
       ) : p ? (
         <Confirm review={p} />
+      ) : read(browsing) && read(tasks).length ? (
+        <History />
       ) : (
         <Stack gap="sm">
+          {read(tasks).length ? (
+            <Button icon="layers" variant="ghost" disabled={!!read(busy)} onPress={showHistory}>
+              Zum Verlauf
+            </Button>
+          ) : null}
           <Route />
           {read(loaded) ? <Picker /> : null}
         </Stack>
