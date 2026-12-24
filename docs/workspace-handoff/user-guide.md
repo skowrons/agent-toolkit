@@ -1,62 +1,62 @@
-# Mit Workspace Handoff den Rechner wechseln
+# Switch computers with Workspace Handoff
 
-[Installation](../README.md#installation) · [Konfiguration](konfiguration.md) · [Technik](technik.md)
+[Installation](../README.md#install-the-orca-plugins) · [Configuration](configuration.md) · [Architecture](architecture.md)
 
-Du arbeitest am Laptop in einem Codex-Chat und willst auf dem Buildserver weitermachen. Workspace Handoff legt dort einen **neuen Workspace** mit dem Chat und dem Git-Arbeitsstand an. Der Laptop behält seine Kopie. Arbeite nach der Übergabe nur am Ziel weiter, damit die Stände nicht auseinanderlaufen.
+Suppose you started a Codex chat on a laptop and want to continue on a build server. Workspace Handoff creates a **new workspace** on the server with your chat and Git state. The laptop keeps its copy. Continue only on the destination to avoid diverging changes.
 
-## Vor dem ersten Wechsel
+## Before your first handoff
 
-- Kopple den Server in Orca. Öffne dasselbe Git-Projekt auf beiden Hosts. Bei mehreren Repos müssen die relativen Pfade übereinstimmen, etwa `api/` und `web/`. Prüfe die [Voraussetzungen für beide Hosts](konfiguration.md#hosts-und-projekte).
-- Richte Codex im Benutzerkonto des Servers ein. Das Ziel braucht eigene Anmeldedaten, Werkzeuge und Abhängigkeiten. Die Workspace-Erstellung überspringt Setup-Skripte.
-- Wähle einen vertrauenswürdigen Host und ein passendes Konto. **Auch der Chat selbst kann Zugangsdaten, Tool-Ausgaben und lokale Pfade enthalten.** Handoff anonymisiert den Verlauf nicht.
+- Pair the server in Orca. Open the same Git project on both hosts. Multiple repositories need matching relative paths, such as `api/` and `web/`. Check the [requirements for both hosts](configuration.md#hosts-and-projects).
+- Set up Codex for the server account. The destination needs its own credentials, tools and dependencies. Workspace creation skips setup scripts.
+- Choose a trusted host and the intended account. **The chat itself may contain credentials, tool output and local paths.** Handoff copies the transcript without redaction.
 
-## Vom Laptop zum Server
+## From laptop to server
 
-1. Öffne **Workspace Handoff** rechts in Orca. Wenn du bereits **Aufgaben** siehst, wähle **Neue Übergabe**.
-2. Wähle unter **Quelle** den Laptop und unter **Ziel** den Buildserver. Mit **Richtung umkehren** tauschst du die Hosts. Du kannst auch zwischen zwei gekoppelten Servern übertragen.
-3. Wähle **Chat** und **Zielprojekt**. Bei mehr als acht Chats kannst du über **Chats filtern** nach Titel, Workspace oder Projekt suchen. Arbeitet Codex noch, kannst du jetzt [die Übergabe vormerken](#eine-übergabe-vormerken).
-4. Entscheide über **Neue Dateien mitnehmen**. Änderungen an bereits von Git erfassten Dateien und Dateien im Index gehören immer dazu. Der Schalter ergänzt unversionierte, nicht ignorierte Dateien in **allen** beteiligten Repos. Prüfe vorab in jedem Repo mit `git status --short --untracked-files=all`, ob etwa lokale Zugangsdaten dabei wären.
-5. Wähle **Übergabe prüfen**. Vergleiche Quellpfad, Zielprojekt, den neuen Namen `handoff-…` sowie Commit und Änderungen je Repo. **Im Index** bedeutet für den nächsten Commit vorgemerkt. **Geändert** sind weitere Bearbeitungen im Arbeitsverzeichnis. Bei **neu** siehst du höchstens sechs Beispielnamen pro Repo. Mit **Zurück** kannst du die Auswahl korrigieren.
-6. Entscheide innerhalb von fünf Minuten, wie der Chat am Ziel beginnen soll.
+1. Open **Workspace Handoff** in the right sidebar. If you see **Tasks**, select **New handoff**.
+2. Choose the laptop under **Source** and the build server under **Destination**. **Swap hosts** reverses the direction. You can also transfer between two paired servers.
+3. Choose **Chat** and **Destination project**. If there are more than eight chats, use **Filter chats** to search by title, workspace or project. If Codex is busy, you can [set a reminder](#set-a-reminder).
+4. Decide whether to enable **Include new files**. Tracked changes and staged files always transfer. The option adds untracked files that Git does not ignore across **all** participating repositories. Run `git status --short --untracked-files=all` in each repository to check for confidential files.
+5. Select **Review handoff**. Check the source path, destination project, new `handoff-…` name, commit and changes for each repository. **staged** means ready for the next commit. **unstaged** covers further working-tree edits. **new** shows up to six sample names per repository. Select **Back** to change your choices.
+6. Within five minutes, choose how the destination chat should start.
 
-| Ziel | Feld **Nächste Aufgabe (optional)** | Aktion |
+| Goal | **Next task (optional)** | Action |
 | --- | --- | --- |
-| Erst Dateien und Umgebung prüfen | Leer lassen | **Jetzt übertragen** öffnet den Chat ohne neue Modellanfrage. |
-| Direkt weiterarbeiten lassen | Zum Beispiel „Führe die Tests für das API-Projekt aus.“ | **Übergeben und starten** sendet die Nachricht mit dem Konto und den Berechtigungen des Zielhosts. |
+| Check the files and environment first | Leave empty | **Transfer now** opens the chat without a new model request. |
+| Continue automatically | For example, “Run the API project tests.” | **Transfer and start** sends your message using the account and permissions on the destination. |
 
-Nach **Workspace übergeben** wähle **Im neuen Fenster öffnen**. Falls Orca kein Fenster öffnen kann, wähle auf dem Zielhost den angezeigten Workspace-Namen. Kontrolliere dort den bisherigen Chat und bei Bedarf mit `git status --short` die übernommenen Änderungen. Wenn die Vorschau eine bereits bekannte Codex-ID meldete, hat die Kopie eine eigene ID erhalten.
+After **Workspace transferred**, select **Open in new window**. If Orca cannot open a window, select the displayed workspace name on the destination. Check the previous chat messages and run `git status --short` to verify the changes. If the preview reported an existing Codex ID, the copy now has its own ID.
 
-## Eine Übergabe vormerken
+## Set a reminder
 
-Wähle **Übergabe vormerken** nach der Auswahl von Chat und Zielprojekt. Für den Rückweg gibt es **Rückgabe vormerken**. Lass Orca mit aktiviertem Plugin laufen. Du kannst die Seitenleiste schließen. Offene Vormerkungen werden nach einem Neustart weiter geprüft.
+Select **Set handoff reminder** after choosing the chat and destination project. For a return trip, choose **Set return reminder**. Keep Orca running with the plugin enabled. You can close the sidebar. Pending reminders resume after a restart.
 
-| Status auf der Aufgabenkarte | Nächster Schritt |
+| Task status | Next step |
 | --- | --- |
-| **Arbeitet** | Warte, bis auch laufende Hintergrundaufgaben beendet sind. |
-| **Braucht Eingabe** | Öffne den Quellchat und beantworte offene Rückfragen oder Freigaben. |
-| **Warteschlange** | Kläre noch ausstehende Nachrichten. |
-| **Nicht erreichbar** | Prüfe Hosts, Workspace und Zielprojekt. Wähle dann **Status aktualisieren**. |
-| **Chat frei** | Öffne **Übergabe vorbereiten** oder **Rückweg vorbereiten** und prüfe den Git-Stand. |
+| **Working** | Wait for current work, including background tasks, to finish. |
+| **Needs input** | Answer questions or resolve approvals in the source chat. |
+| **Queued** | Resolve pending messages. |
+| **Unreachable** | Check both hosts, the workspace and the destination project. Select **Refresh status**. |
+| **Chat ready** | Choose **Prepare handoff** or **Prepare return** and review the Git state. |
 
-Die Statusleiste und eine einmalig angeforderte Desktop-Meldung weisen auf die Bereitschaft hin. **Eine Vormerkung startet keine Übertragung und sendet keine Nachricht an Codex.** Wähle Dateien und Folgeauftrag bei der Prüfung erneut. Mit **Vormerkung aufheben** beendest du die Überwachung. Nach erfolgreicher Übergabe entfällt die zugehörige Vormerkung.
+The status bar and a one-time desktop notification indicate readiness. **A reminder never starts a transfer or sends Codex a message.** Choose files and a follow-up task at review time. **Cancel reminder** stops monitoring. A successful handoff clears its reminder.
 
-## Vom Server zurück zum Laptop
+## Return to the laptop
 
-1. Öffne **Aufgaben**, gegebenenfalls über **Zum Verlauf**. Die Karte nennt den letzten Workspace. **Öffnen** bringt dich dorthin. Das angezeigte Alter bezieht sich auf die Station im Verlauf.
-2. Wähle am Verzweigungssymbol **Letzte zwei Stände vergleichen**. Der Vergleich prüft jeden Workspace gegen seinen eigenen Git-Stand bei der letzten Übergabe. **Nur das Ziel geändert** passt zum Beispiel, wenn du nur auf dem Server weitergearbeitet hast.
-3. Bei **Frühere Quelle geändert** oder **Beide Arbeitsstände geändert** prüfe beide Kopien. Sichere und vereinige benötigte Änderungen selbst. Die Rückgabe legt auf dem Laptop wieder einen neuen Workspace an. Sie überschreibt den alten Branch nicht und führt keinen Merge aus.
-4. Wähle **Rückweg vorbereiten**. Das Plugin wählt den letzten Zielchat und das frühere Quellprojekt vor. Prüfe die Dateiauswahl erneut und folge denselben Schritten wie beim Hinweg.
+1. Open **Tasks** using **View history** if needed. Each card names the latest workspace. Select **Open** to go there. The age refers to the recorded stop in the history.
+2. Select **Compare last two workspaces** using the branch icon. Each workspace is compared with its own Git state at the last handoff. **Only the destination changed** is expected if you worked only on the server.
+3. If you see **Previous source changed** or **Both workspaces changed**, inspect both copies. Save and merge the changes you need yourself. The return creates another workspace on the laptop, leaving the old branch untouched.
+4. Select **Prepare return**. The plugin preselects the most recent destination chat and previous source project. Review the file selection and repeat the transfer steps.
 
-Unter **Verlauf** findest du die einzelnen Stationen. Eine Übergabe aus einer älteren Kopie beginnt nach einer Warnung einen eigenen Verlauf. **Aus Verlauf entfernen → Entfernen** löscht nur den lokalen Eintrag samt Vormerkung. Die Workspaces und Chats bleiben erhalten.
+Expand **History** to see each stop. A handoff from an older copy starts a separate history after a warning. **Remove from history → Remove** deletes the local entry and reminder only. Workspaces and chats stay in place.
 
-## Wenn etwas schiefgeht
+## Troubleshooting
 
-| Meldung oder Situation | Vorgehen |
+| Message or situation | What to do |
 | --- | --- |
-| **Keine übertragbaren Chats** | Prüfe, ob du auf der Quelle einen nativen Codex-Chat in einem nicht archivierten Git-Workspace mit [unterstützter Sitzungsdatei](konfiguration.md#daten-und-grenzen) ausgewählt hast. |
-| **Zielprojekt fehlt** oder abweichende Repo-Pfade | Öffne das passende Projekt auf dem Zielhost. Prüfe bei mehreren Repos jeden relativen Pfad und wähle **Neu laden**. |
-| Keine gemeinsame Basis | Prüfe, ob das Ziel wirklich ein Klon desselben Repos ist. Aktualisiere den Ziel-Klon und prüfe, ob beide Hosts eine gemeinsame Commit-Historie haben. |
-| Vorschau abgelaufen, Stand oder Warnung geändert | Lass Codex und schreibende Prozesse fertig werden. Wähle erneut **Übergabe prüfen** und kontrolliere die neue Vorschau. |
-| **Verlauf nicht gespeichert** | Die Übertragung war erfolgreich. Notiere Zielhost und Workspace-Namen und öffne ihn direkt. Eine Wiederholung würde eine weitere Kopie anlegen. |
+| **No eligible chats** | Choose a native Codex chat in an unarchived Git workspace on the source with a [supported session file](configuration.md#data-and-limits). |
+| **No destination project** or mismatched repository paths | Open the matching project on the destination host. Verify every relative repository path, then select **Reload**. |
+| No common base | Check that the destination is a clone of the same repository. Update it and verify that the two hosts share commit history. |
+| Preview expired, state changed or warning changed | Wait for Codex and other writers to finish. Select **Review handoff** again and check the new preview. |
+| **History not saved** | The transfer succeeded. Note the destination host and workspace name and open it directly. Retrying creates another copy. |
 
-**Bei Verbindungsabbruch** versuche zuerst **Status abrufen**, falls der Button erscheint. Prüfe dann am Ziel, ob der angezeigte Workspace, die Codex-Sitzung oder ein bereits gestarteter Folgeauftrag vorhanden ist. Eine abgebrochene Übertragung kann Teilstände hinterlassen. Prüfe auf beiden Hosts die gemeldeten temporären Ordner `.orca-handoff-…` auf sensible Daten. Entferne nur eindeutig zugeordnete Reste eines beendeten Vorgangs. Starte erst danach bei Bedarf eine neue Vorschau.
+**If you lose the connection**, select **Check status** if available. Look for the workspace, Codex session and any follow-up task on the destination. Interrupted transfers can leave partial results. Inspect any reported `.orca-handoff-…` directories on both hosts for sensitive data. Remove only leftovers you can identify as belonging to a finished operation. Then start a new review if necessary.

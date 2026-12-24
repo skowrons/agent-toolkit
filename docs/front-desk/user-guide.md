@@ -1,50 +1,50 @@
-# Front Desk nutzen
+# Use Front Desk
 
-Mit Front Desk lässt du einen Bot offene Entscheidungen sammeln. Er kann sie dir im Chat vorlegen oder für einen vereinbarten Rückruf [Voice Calls](../voice-calls/user-guide.md) verwenden.
+Front Desk helps a bot collect decisions that need your input. It can present them in chat or use [Voice Calls](../voice-calls/user-guide.md) for an agreed callback.
 
-## 1. Skill einrichten
+## 1. Set up the skill
 
-Kopiere den Ordner [skills/front-desk](../../skills/front-desk) in das Skill-Verzeichnis deines Clients oder verlinke ihn. In Codex kannst du im Repo-Stamm so eine Verknüpfung für dein Benutzerkonto anlegen.
+Copy [skills/front-desk](../../skills/front-desk) into your client's skills directory or link it there. For Codex, run these commands from the repository root to create a link for your user account.
 
 ```sh
 mkdir -p "$HOME/.agents/skills"
 test -e "$HOME/.agents/skills/front-desk" || ln -s "$PWD/skills/front-desk" "$HOME/.agents/skills/front-desk"
 ```
 
-Prüfe bei einer bestehenden Verknüpfung zuerst das Ziel. Starte eine neue Sitzung und wähle `$front-desk`. Wenn dein Bot keine Skills laden kann, übernimm die für dich passenden Anweisungen aus [SKILL.md](../../skills/front-desk/SKILL.md) in seine Regeln.
+If a link already exists, check its destination. Start a new session and select `$front-desk`. If your bot cannot load skills, copy the relevant instructions from [SKILL.md](../../skills/front-desk/SKILL.md) into its rules.
 
-## 2. Im Chat prüfen
+## 2. Try a chat-only review
 
-Starte mit einem einzelnen freigegebenen Projekt. Du kannst die Prüfung mit diesem Auftrag starten.
+Start with one authorized project. Try this request.
 
-> Nutze $front-desk. Prüfe für das Projekt „Musterbau“ auf dem lokalen Orca-Host, welche Aufgaben gerade meine Entscheidung brauchen. Fasse doppelte Fragen zusammen und antworte ausschließlich hier im Chat.
+> Use $front-desk. Check which tasks in the Demo Build project on the local Orca host need my decision. Group duplicate questions and respond only in this chat.
 
-Prüfe, ob jede Frage zur richtigen Aufgabe gehört und sich seit der letzten Meldung etwas geändert hat. Wenn eine Frage inzwischen beantwortet wurde, sollte sie beim nächsten Durchlauf entfallen. Bei fehlendem Hostzugriff soll der Bot die Lücke nennen.
+Check that each question belongs to the right task and reflects the latest update. An answered question should disappear on the next run. If the bot cannot reach a host, it should say so.
 
-## 3. Einen Rückruf simulieren
+## 3. Simulate a callback
 
-Gib dem Bot den MCP-Server frei. Prüfe, dass die Beschreibung von `request_call` den Modus `simulate` nennt. Du kannst einen Test auch ohne echte Blockade auslösen.
+Give the bot access to the MCP server. Confirm that the description of `request_call` shows `simulate`. You can try the following exercise without a real blocker.
 
-> Nutze $front-desk. Simuliere einmalig eine Rückfrage an owner. Frage, ob wir für den Testaufbau Blau oder Grün nehmen. Verwende nur den Simulationsmodus. Melde mir die Vorgangs-ID und das Ergebnis im Chat.
+> Use $front-desk to simulate one call to owner. Ask whether we should use blue or green for the test setup. Only use simulation mode. Report the call ID and result in chat.
 
-Erwarte bei zulässigem Versuch eine `call_id` und den Status `simulated`. Niemand wurde angerufen. Eine Sperre wie `quiet_hours` ist ebenfalls ein gültiges Ergebnis. Der Bot soll sie dir melden. Mit `list_calls` kannst du kontrollieren, dass höchstens ein neuer Vorgang entstanden ist.
+If allowed, the request returns a `call_id` and `simulated`. Nobody receives a call. A block such as `quiet_hours` is also a valid result. The bot should report it. With `list_calls`, verify that at most one new entry appeared.
 
-## 4. Spätere Rückrufe vereinbaren
+## 4. Arrange future callbacks
 
-Richte das passende Ereignis oder den Zeitplan im Bot ein. Hinterlege dort [Empfänger, Gültigkeit und Ausnahmen](konfiguration.md). Eine Beispielregel für einen einzelnen Build ist
+Set up the event or schedule in the bot. Specify [who to call, when and under what conditions](configuration.md). A rule for one build might read as follows.
 
-> Wenn der Build für „Musterbau“ endgültig fehlschlägt, prüfe, ob du ohne meine Antwort weiterkommst. Nur wenn eine Entscheidung offen bleibt, rufe owner für diesen Build einmal an. Bündle Rückfragen dazu. Melde Erfolg und Zwischenstände im Chat. Bei Nichterreichen schreib mir hier.
+> If the Demo Build project fails its final build attempt, check whether you can continue without my input. Call owner once for this build only if a decision is still blocking you. Group related questions. Report progress and success in chat. If I do not answer, message me here.
 
-Wechsle erst nach dem Test mit Einverständnis des Kontakts zur [Live-Konfiguration](../voice-calls/konfiguration.md#echte-anrufe-einschalten). Prüfe nach einem Rückruf im ursprünglichen Chat, welche Antwort der Bot verstanden hat. Bestätige sensible Aktionen dort ausdrücklich.
+After testing, get the contact's agreement before enabling [live calls](../voice-calls/configuration.md#enable-live-calls). After a callback, check the bot's interpretation of your answer in the original chat. Confirm sensitive actions explicitly there.
 
-## Wenn der Rückruf ausbleibt
+## Troubleshooting
 
-| Beobachtung | Prüfe als Nächstes |
+| Symptom | What to check |
 | --- | --- |
-| Der Skill fehlt | Kontrolliere den Pfad zur Datei `front-desk/SKILL.md` im ausführenden Client und lade die Sitzung neu. |
-| Der Bot startet nicht | Prüfe das Ereignis oder den Zeitplan im Bot. Der Skill selbst läuft nur bei einem Auftrag. |
-| Die Aufgabenliste ist unvollständig | Prüfe den Host, die freigegebenen Projekte und den Zugriff auf die Orca-CLI. |
-| Der Bot antwortet nur im Chat | Prüfe die Gültigkeit der Rückrufregel, den MCP-Zugang und die [Sperrgründe](../voice-calls/user-guide.md#wenn-etwas-schiefgeht). |
-| Das Telefonat ist beendet, die Antwort fehlt | Lass den Bot mit derselben `call_id` und demselben Zugang nachsehen. Ist die Antwort nicht mehr verfügbar, kläre die Frage im Chat. |
+| The skill is missing | Check the path to `front-desk/SKILL.md` in the client running the bot and reload the session. |
+| The bot never runs | Check its event or schedule. The skill needs a request to run. |
+| Tasks are missing | Check the selected host, authorized projects and Orca CLI access. |
+| The bot only replies in chat | Check the callback rule's expiration, MCP access and [reasons for blocked calls](../voice-calls/user-guide.md#troubleshooting). |
+| The call ended without an answer in chat | Ask the bot to check with the same `call_id` and credential. If the reply is no longer available, resolve the question in chat. |
 
-[Konfiguration](konfiguration.md) · [Technik](technik.md) · [Übersicht](../README.md)
+[Configuration](configuration.md) · [Architecture](architecture.md) · [Documentation](../README.md)

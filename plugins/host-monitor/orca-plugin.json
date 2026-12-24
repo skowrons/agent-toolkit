@@ -3,7 +3,7 @@
   "id": "host-monitor",
   "name": "Host Monitor",
   "version": "0.1.0",
-  "description": "CPU, RAM, Laufwerke und Prozesse lokal und auf gekoppelten Orca-Hosts. Verwendet dort ein eigenes Hintergrundterminal mit lesenden Systembefehlen.",
+  "description": "Monitor CPU, memory, disks and processes locally and on paired Orca hosts. Each remote host runs read-only system commands in a dedicated background terminal.",
   "engines": { "orca": ">=1.4.312" },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -25,7 +25,7 @@
         "text": "Monitor",
         "alignment": "left",
         "icon": "gauge",
-        "tooltip": "Host Monitor in der rechten Seitenleiste öffnen"
+        "tooltip": "Open Host Monitor in the right sidebar"
       }
     ]
   },

@@ -1,43 +1,43 @@
 # Host Monitor
 
-Öffne **Host Monitor** über das Aktivitätssymbol rechts in Orca. Du siehst CPU, RAM, Laufwerke und Prozesse des lokalen Rechners und der gekoppelten Orca-Hosts unter macOS und Linux.
+Select the activity icon in Orca's right sidebar to check CPU, memory, disks and processes on your desktop and paired Linux or macOS hosts.
 
-[Ausführliche Anleitung mit Konfiguration und Technik auf GitHub](https://github.com/skowrons/orca-plugins/blob/master/docs/host-monitor/user-guide.md)
+[Full user guide, configuration and architecture on GitHub](https://github.com/skowrons/agent-toolkit/blob/master/docs/host-monitor/user-guide.md)
 
-## Installation
+## Install
 
-Im Monorepo mit Node.js 24, npm 11, Git und Orca Desktop ab 1.4.312 ausführen.
+Run these commands in the repository root with Node.js 24, npm 11, Git and Orca Desktop 1.4.312 or later.
 
 ```sh
 npm ci
-npm run build
+npm run build --workspace=plugins
 orca plugin inspect ./dist/host-monitor --json
 orca plugin install ./dist/host-monitor --json
 ```
 
-Prüfe bei `approval_required` die angezeigten Rechte und den Fingerabdruck des gebauten Pakets. Orca zeigt den dazugehörigen Freigabebefehl. Die Installation erfolgt ausschließlich auf dem Desktop.
+If Orca returns `approval_required`, review the permissions and build fingerprint. Orca provides the approval command. Install the plugin only on the desktop where you use the sidebar.
 
-## Bedienung
+## Read the panel
 
-- **Aktiv** markiert den Host des ausgewählten Workspace. Die linke Statusleiste zeigt seine Werte oder die des ersten sichtbaren Hosts der Orca-Liste. Für Disk zählt das prozentual vollste Laufwerk.
-- Öffne **Top 5 Prozesse** und wechsle zwischen CPU und RAM. Die graue Zahl ist die PID. CPU ist der Anteil an der gesamten Rechenleistung, RAM der residente Speicher.
-- Die Kurven zeigen die letzten fünf Minuten. Das Panel aktualisiert sich alle fünf Sekunden. **Aktualisieren** fragt sofort ab. Ein Remote-Host liefert die letzte vollständige Messung.
-- Unter **Einstellungen** kannst du Hosts ausblenden, verschieben, Schwellwerte setzen und Meldungen einschalten. Wähle **Speichern**. Eingeklappte Hosts bleiben aktuell, ausgeblendete werden nicht abgefragt.
+- **Active** marks the host of the selected workspace. The left status bar shows that host's readings or those of the first visible host in Orca's list. **Disk** in the summary shows the highest percentage used across disks.
+- Open **Top 5 processes** and switch between **CPU** and **RAM**. The gray number is the process ID. CPU measures a share of total computing capacity. RAM is resident memory.
+- Charts show the past five minutes. The panel polls every five seconds. **Refresh** requests a reading immediately. Remote hosts return their latest complete sample.
+- In **Settings**, choose which hosts to show, reorder them, set thresholds and enable notifications. Select **Save**. Collapsed cards keep updating. Hidden hosts are no longer polled.
 
-| Messwert | Warnung ab | Kritisch ab |
+| Metric | Warning | Critical |
 | --- | ---: | ---: |
-| CPU | 70 % | 90 % |
-| RAM | 75 % | 90 % |
-| Disk | 80 % | 90 % |
+| CPU | 70% | 90% |
+| RAM | 75% | 90% |
+| Disk | 80% | 90% |
 
-Meldungen sind anfangs ausgeschaltet. Der Worker meldet neu kritische Werte mit mindestens fünf Minuten Abstand pro Host innerhalb der laufenden Messung. Beim Schließen des Panels enden die Abfragen. Nach zehn Sekunden ohne Abruf räumt der Worker das Messterminal auf. Kurz darauf zeigt die Statusleiste **Pausiert**.
+Notifications are off by default. During monitoring the worker reports a newly critical metric at most once per host every five minutes. Closing the panel stops polling. After ten seconds without a request the worker releases its monitoring terminal. The status bar soon shows **Paused**.
 
-## Zugriff und Messverfahren
+## Access and data
 
-Der `trusted-worker` läuft mit den Rechten des Benutzerkontos. Er liest den Workspace-Kontext, speichert Anzeigeoptionen im Plugin-Speicher und kann Desktop-Meldungen anzeigen. Die internen Schnittstellen für Orca-Kopplungen können sich bei Orca-Updates ändern.
+The `trusted-worker` runs as your user. It reads workspace context, stores display preferences and can request desktop notifications. Orca's internal pairing interfaces may change with updates.
 
-Für sichtbare gekoppelte Hosts startet der Worker im ersten geeigneten nativen Git-Workspace ein Hintergrundterminal. Orca kann dabei die Anmeldeshell samt Startdateien ausführen. Die Messung wechselt nach `/` und verwendet ein festes Shell-Programm. Sie ändert keine Projektdateien und installiert keinen Dienst. Nach 120 Messungen endet das Programm selbstständig. Bei offenem Panel wird es bei Bedarf neu gestartet.
+On each visible paired host the worker starts a background terminal in the first eligible native Git workspace. Orca may load your login shell and startup files. The probe switches to `/` and runs a fixed shell program. It leaves project files untouched and installs no service. The process exits after 120 samples. If the panel stays open, the worker restarts it as needed.
 
-Ohne passenden Workspace oder bei fehlendem Messprozess versucht der Worker die RAM-Diagnose von Orca. Fehlende Werte erscheinen als Strich. Reine SSH-Ziele ohne Orca-Kopplung werden nicht erfasst.
+Without a suitable workspace or a working probe, the worker tries Orca's memory diagnostics. A dash indicates missing data. SSH-only destinations without an Orca pairing are unavailable.
 
-Das Plugin speichert keine Messhistorie auf der Festplatte. Das Messterminal gibt Zahlen, Prozesskurznamen, PIDs und Mountpunkte aus. Orca kann Terminalausgaben selbst aufbewahren. Prozessargumente werden nicht ausgegeben.
+The plugin keeps no reading history on disk. Terminal output includes metrics, short process names, PIDs and mount points. It excludes process arguments. Orca may retain terminal output.

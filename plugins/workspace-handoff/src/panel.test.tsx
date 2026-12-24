@@ -3,17 +3,17 @@ import * as panel from './panel'
 import type { Review } from './protocol'
 
 const hosts = [
-  { value: 'local', label: 'Dieser Mac' },
-  { value: 'build', label: 'Buildserver' }
+  { value: 'local', label: 'This Mac' },
+  { value: 'build', label: 'Build server' }
 ]
 const review: Review = {
   ticket: 'test',
   name: 'handoff-123',
-  from: 'Dieser Mac',
-  to: 'Buildserver',
+  from: 'This Mac',
+  to: 'Build server',
   source: '/src',
   destination: '/repo',
-  chat: 'Ein Chat',
+  chat: 'Sample chat',
   duplicate: true,
   repos: [
     {
@@ -38,15 +38,15 @@ test('the user reviews the transfer before starting, then sees the receipt', asy
         value: [
           {
             value: 'chat1',
-            label: 'Ein Chat',
+            label: 'Sample chat',
             workspace: 'Feature',
-            project: 'Projekt',
+            project: 'Project',
             repos: ['api', 'web'],
             updated: 1
           }
         ]
       },
-      'handoff.projects': { ok: true, value: [{ value: 'p1', label: 'Projekt' }] },
+      'handoff.projects': { ok: true, value: [{ value: 'p1', label: 'Project' }] },
       'handoff.review': (s) => {
         assert.deepEqual(s, {
           from: 'local',
@@ -59,10 +59,10 @@ test('the user reviews the transfer before starting, then sees the receipt', asy
       },
       'handoff.start': (input) => {
         ++starts
-        assert.deepEqual(input, { ticket: 'test', prompt: 'Tests ausführen' })
+        assert.deepEqual(input, { ticket: 'test', prompt: 'Run tests' })
         return {
           ok: true,
-          value: { state: 'running', progress: { message: 'Daten übertragen', value: 0.5 } }
+          value: { state: 'running', progress: { message: 'Transferring data', value: 0.5 } }
         }
       },
       'handoff.status': {
@@ -73,7 +73,7 @@ test('the user reviews the transfer before starting, then sees the receipt', asy
             ok: true,
             value: {
               name: review.name,
-              host: 'Buildserver',
+              host: 'Build server',
               session: 'chat2',
               thread: 'id',
               forked: true,
@@ -93,17 +93,17 @@ test('the user reviews the transfer before starting, then sees the receipt', asy
     }
   })
   const view = await mount(panel, { host })
-  await view.select({ label: 'Ziel' }, 'build')
-  await view.toggle({ label: 'Neue Dateien mitnehmen' })
-  await view.press({ text: 'Übergabe prüfen' })
+  await view.select({ label: 'Destination' }, 'build')
+  await view.toggle({ label: 'Include new files' })
+  await view.press({ text: 'Review handoff' })
   assert.equal(starts, 0)
-  assert.ok(view.find({ text: 'Jetzt übertragen' }))
-  assert.ok(view.find({ text: /eigene Codex-ID/ }))
-  await view.type({ label: 'Nächste Aufgabe (optional)' }, 'Tests ausführen')
-  await view.press({ text: 'Übergeben und starten' })
+  assert.ok(view.find({ text: 'Transfer now' }))
+  assert.ok(view.find({ text: /own Codex ID/ }))
+  await view.type({ label: 'Next task (optional)' }, 'Run tests')
+  await view.press({ text: 'Transfer and start' })
   assert.equal(starts, 1)
-  await view.press({ text: 'Im neuen Fenster öffnen' })
-  assert.ok(view.find({ text: 'Rückweg vorbereiten' }))
+  await view.press({ text: 'Open in new window' })
+  assert.ok(view.find({ text: 'Prepare return' }))
   assert.deepEqual(view.errors, [])
   assert.deepEqual(view.warnings, [])
   assert.deepEqual(view.refusals, [])
@@ -117,7 +117,7 @@ test('unpaired machines need no cloud sign-in', async () => {
     }
   })
   const view = await mount(panel, { host })
-  assert.ok(view.find({ label: 'Zweiten Host verbinden' }))
+  assert.ok(view.find({ label: 'Connect a second host' }))
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
@@ -125,16 +125,16 @@ test('unpaired machines need no cloud sign-in', async () => {
 test('history tracks the active workspace, comparison, reminder and safe return route', async () => {
   const item: import('./protocol').HistoryItem = {
     id: 'task',
-    title: 'Vorschau',
-    project: 'Kartei',
-    host: 'Buildserver',
+    title: 'Preview',
+    project: 'Demo project',
+    host: 'Build server',
     workspace: 'handoff-123',
     route: [
-      { host: 'Dieser Mac', workspace: 'Feature', at: 10 },
-      { host: 'Buildserver', workspace: 'handoff-123', at: 20 }
+      { host: 'This Mac', workspace: 'Feature', at: 10 },
+      { host: 'Build server', workspace: 'handoff-123', at: 20 }
     ],
     next: { from: 'build', to: 'local', chat: 'new', repo: 'original' },
-    destination: 'Dieser Mac',
+    destination: 'This Mac',
     reminder: 'off',
     state: 'working'
   }
@@ -165,7 +165,7 @@ test('history tracks the active workspace, comparison, reminder and safe return 
           value,
           label: value,
           workspace: 'Feature',
-          project: 'Kartei',
+          project: 'Demo project',
           repos: ['app'],
           updated: 1
         }))
@@ -173,38 +173,38 @@ test('history tracks the active workspace, comparison, reminder and safe return 
       'handoff.projects': {
         ok: true,
         value: [
-          { value: 'other', label: 'Anderes Projekt' },
-          { value: 'original', label: 'Kartei' }
+          { value: 'other', label: 'Another project' },
+          { value: 'original', label: 'Demo project' }
         ]
       },
       'handoff.review': (input) => {
         assert.deepEqual(input, { ...item.next, untracked: false })
         return {
           ok: true,
-          value: { ...review, warning: 'Auf beiden Seiten wurde weitergearbeitet.' }
+          value: { ...review, warning: 'Work continued on both sides.' }
         }
       },
       'handoff.forget': { ok: true, value: [] }
     }
   })
   const view = await mount(panel, { host })
-  assert.ok(view.find({ text: 'Arbeitet' }))
-  await view.press({ label: 'Letzte zwei Stände vergleichen' })
-  assert.ok(view.find({ text: /frühere Kopie/ }))
-  await view.press({ text: 'Rückgabe vormerken' })
-  assert.ok(view.find({ text: /Vorgemerkt/ }))
+  assert.ok(view.find({ text: 'Working' }))
+  await view.press({ label: 'Compare last two workspaces' })
+  assert.ok(view.find({ text: /previous copy/ }))
+  await view.press({ text: 'Set return reminder' })
+  assert.ok(view.find({ text: /Reminder set/ }))
   await view.post('handoff.changed', [{ ...item, reminder: 'notified', state: 'ready' }])
-  assert.ok(view.find({ text: 'Chat frei' }))
-  await view.press({ text: 'Vormerkung aufheben' })
-  await view.press({ text: 'Rückweg vorbereiten' })
-  await view.press({ text: 'Übergabe prüfen' })
-  assert.ok(view.find({ text: /beiden Seiten/ }))
-  await view.press({ text: 'Zurück' })
-  await view.press({ text: 'Zum Verlauf' })
-  await view.toggle({ label: /Verlauf ·/ })
-  await view.press({ text: 'Aus Verlauf entfernen' })
-  await view.press({ text: 'Entfernen' })
-  assert.ok(view.find({ label: 'Ziel' }))
+  assert.ok(view.find({ text: 'Chat ready' }))
+  await view.press({ text: 'Cancel reminder' })
+  await view.press({ text: 'Prepare return' })
+  await view.press({ text: 'Review handoff' })
+  assert.ok(view.find({ text: /both sides/ }))
+  await view.press({ text: 'Back' })
+  await view.press({ text: 'View history' })
+  await view.toggle({ label: /History ·/ })
+  await view.press({ text: 'Remove from history' })
+  await view.press({ text: 'Remove' })
+  assert.ok(view.find({ label: 'Destination' }))
   assert.deepEqual(view.errors, [])
   assert.deepEqual(view.warnings, [])
   assert.deepEqual(view.refusals, [])

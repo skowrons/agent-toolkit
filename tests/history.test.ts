@@ -112,5 +112,5 @@ test('a scheduled handoff waits for a quiet chat, a matching workspace and a rea
   offline = false
   assert.equal(await stateOf(fleet, task), 'ready')
   instanceId = 'replacement'
-  await assert.rejects(stateOf(fleet, task), /nicht mehr verfügbar/)
+  await assert.rejects(stateOf(fleet, task), /no longer available/)
 })

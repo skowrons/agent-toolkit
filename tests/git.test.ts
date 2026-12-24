@@ -90,7 +90,7 @@ test('Git bundle, staged/unstaged split, binary, new and ignored files, stale pr
       assert.ok((await syncGit(src, dst, members, 'handoff-test', changes, () => {})) > 0)
       await assert.rejects(
         syncGit(src, dst, members, 'handoff-test', changes, () => {}),
-        /Branch/
+        /branch/
       )
     })
     assert.deepEqual(readdirSync(b).sort(), ['.git', '.gitignore', 'new file\nname', 'sample'])

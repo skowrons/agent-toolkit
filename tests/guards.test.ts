@@ -22,7 +22,7 @@ test('only transfer an idle chat with no queued turns or unresolved approvals', 
     { actionablePromptIds: ['a'] },
     { backgroundTasks: [{ status: 'running' }] }
   ]) {
-    assert.throws(() => idleCursor({ ...ready, ...partial }), /beenden/)
+    assert.throws(() => idleCursor({ ...ready, ...partial }), /Finish/)
   }
 })
 test('an independent copy changes IDs without altering message text or tool data', () => {
@@ -56,10 +56,10 @@ test('reject the wrong transcript, unsupported dependencies, partial records and
     Buffer.from(JSON.stringify({ type: 'session_meta', payload: { id, ...fields } }) + '\n')
   assert.throws(
     () => prepareLog(meta({ history_base: { thread_id: randomUUID() } }), id, id),
-    /übergeordnete/
+    /parent session/
   )
-  assert.throws(() => prepareLog(meta({ id: randomUUID() }), id, id), /Sitzungs-ID/)
-  assert.throws(() => prepareLog(meta({}).subarray(0, -1), id, id), /schreibt/)
+  assert.throws(() => prepareLog(meta({ id: randomUUID() }), id, id), /Session ID/)
+  assert.throws(() => prepareLog(meta({}).subarray(0, -1), id, id), /still writing/)
   const session = {
     sessionId: id,
     agent: 'codex',
@@ -114,7 +114,7 @@ test('a host cannot be transferred to itself', async () => {
       },
       input
     ),
-    /unterschiedliche/
+    /different/
   )
 })
 test('failure during cleanup preserves the original error and names the directory', async () => {

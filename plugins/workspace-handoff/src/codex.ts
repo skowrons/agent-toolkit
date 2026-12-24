@@ -25,7 +25,7 @@ export function rolloutInfo(s: Session) {
     posix.normalize(s.filePath) !== s.filePath ||
     !/\/(?:sessions\/\d{4}\/\d{2}\/\d{2}|archived_sessions)\/[^/]+$/.test(s.filePath)
   )
-    throw new Error('Dieser Codex-Chat hat keine eigenständige lokale JSONL-Datei.')
+    throw new Error('This Codex chat has no standalone local JSONL file.')
   return { date: match.slice(1, 4).join('/'), name }
 }
 
@@ -65,7 +65,7 @@ export function chatState(page: Page): ChatState {
 export function idleCursor(page: Page) {
   if (chatState(page) !== 'ready')
     throw new Error(
-      'Bitte zuerst die laufende Codex-Aufgabe beenden und offene Rückfragen oder Warteschlangen klären.'
+      'Finish the current Codex task and resolve pending questions and queued requests first.'
     )
   return page.liveCursor.epoch + '-' + page.liveCursor.sequence
 }
@@ -75,7 +75,7 @@ export async function chatPage(r: Runtime, sessionId: string) {
     direction: 'tail',
     limit: 4
   })
-  if (!res.ok) throw new Error('Der Quellchat ist nicht mehr verfügbar.')
+  if (!res.ok) throw new Error('The source chat is no longer available.')
   return res.page
 }
 export async function stopped(r: Runtime, sessionId: string) {
@@ -85,7 +85,7 @@ export async function stopped(r: Runtime, sessionId: string) {
 export async function stageLog(stage: Stage, s: Session) {
   rolloutInfo(s)
   const digest = await stage.run(`
-error='Codex-Verlauf fehlt, ist ein Link oder ist größer als 64 MiB'
+error='The Codex transcript is missing, is a symbolic link or exceeds 64 MiB'
 src=${arg(s.filePath)}
 test -f "$src"
 test ! -L "$src"
@@ -93,7 +93,7 @@ test "$(wc -c < "$src")" -le 67108864
 cat "$src" > "$stage/chat"
 digest "$stage/chat"`)
   const raw = await stage.read('chat', 64 * 1024 * 1024)
-  if (sha(raw) !== digest) throw new Error('Prüfsumme der Codex-Datei stimmt nicht überein.')
+  if (sha(raw) !== digest) throw new Error('The Codex file checksum does not match.')
   return raw
 }
 
@@ -104,25 +104,25 @@ function parseRecord(line: string) {
   } catch {
     /* Never surface private JSON snippets to the plugin log. */
   }
-  throw new Error('Der Codex-Verlauf ist beschädigt oder unvollständig.')
+  throw new Error('The Codex transcript is corrupt or incomplete.')
 }
 
 // Returning to an existing thread must not replace its file or its Orca journal.
 // Change only identity fields. User text, tool outputs, instructions and ordinals stay intact.
 export function prepareLog(raw: Buffer, previous: string, next: string) {
-  if (!uuid.test(previous) || !uuid.test(next)) throw new Error('Ungültige Codex-ID.')
+  if (!uuid.test(previous) || !uuid.test(next)) throw new Error('Invalid Codex ID.')
   const text = new TextDecoder('utf-8', { fatal: true }).decode(raw)
-  if (!text.endsWith('\n')) throw new Error('Codex schreibt noch in seine Verlaufsdatei.')
+  if (!text.endsWith('\n')) throw new Error('Codex is still writing to the transcript.')
   const lines = text.slice(0, -1).split('\n')
   for (let i = 0; i < lines.length; i++) {
     const record = parseRecord(lines[i])
     const meta = record.type === 'session_meta'
-    if (i === 0 && !meta) throw new Error('Sitzungskopf fehlt.')
+    if (i === 0 && !meta) throw new Error('Missing session header.')
     if (meta) {
-      if (record.payload.id !== previous) throw new Error('Sitzungs-ID passt nicht zur Datei.')
+      if (record.payload.id !== previous) throw new Error('Session ID does not match the file.')
       if (record.payload.history_base || record.payload.attached_thread)
         throw new Error(
-          'Dieser Chat verweist auf eine übergeordnete Sitzung. Übergabe gestoppt, damit keine Nachrichten fehlen.'
+          'This chat depends on a parent session. The handoff stopped to avoid losing messages.'
         )
     }
     if (previous === next) continue
@@ -140,15 +140,15 @@ export function prepareLog(raw: Buffer, previous: string, next: string) {
 
 export async function installLog(stage: Stage, session: Session, id: string, bytes: Buffer) {
   const { date, name } = rolloutInfo(session)
-  if (!uuid.test(id)) throw new Error('Ungültige Ziel-ID.')
+  if (!uuid.test(id)) throw new Error('Invalid destination ID.')
   await stage.put('incoming', bytes)
   // Hard-link a private temporary file on the same volume. Concurrent imports can
   // never clobber an existing rollout. No account data is read or written here.
   await stage.run(`
-error='Die Codex-Datei im Ziel ist unvollständig'
+error='The destination Codex file is incomplete'
 test "$(digest "$stage/incoming")" = ${sha(bytes)}
 home="\${CODEX_HOME:-$HOME/.codex}"
-error='Codex-Zielprofil oder Sitzung bereits belegt'
+error='The destination Codex profile or session is already in use'
 test -n "$home"
 for f in "$home"/sessions/*/*/*/*-${id}.jsonl* "$home"/archived_sessions/*-${id}.jsonl*; do
   if test -e "$f"; then exit 1; fi
@@ -214,7 +214,7 @@ export async function createChat(
   if (!reply.ok || reply.value?.sessionId !== sessionId) {
     const reason = reply.refusal?.details?.reason
     throw new Error(
-      'Orca hat den Zielchat nicht bestätigt. Bitte Codex-Profil und Workspace prüfen.' +
+      'Orca did not confirm the destination chat. Check the Codex profile and workspace.' +
         (reason && /^\w+$/.test(reason) ? ' (' + reason + ')' : '')
     )
   }

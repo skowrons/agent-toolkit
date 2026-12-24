@@ -3,7 +3,7 @@
   "id": "workspace-handoff",
   "name": "Workspace Handoff",
   "version": "0.2.0",
-  "description": "Codex-Chats und Git-Änderungen zwischen verbundenen Orca-Hosts übertragen. Speichert den Verlauf lokal, prüft vorgemerkte Chats im Hintergrund und führt beim Vergleich und Transfer Git- und Shell-Befehle aus.",
+  "description": "Transfer Codex chats and Git changes between paired Orca hosts. Saves history locally, checks reminders in the background and runs Git and shell commands during comparisons and transfers.",
   "engines": { "orca": ">=1.4.312" },
   "execution": "trusted-worker",
   "pluginApi": 1,
@@ -24,7 +24,7 @@
         "text": "Handoff",
         "alignment": "right",
         "icon": "bell",
-        "tooltip": "Vorgemerkte Übergaben öffnen"
+        "tooltip": "Open handoff reminders"
       }
     ]
   },

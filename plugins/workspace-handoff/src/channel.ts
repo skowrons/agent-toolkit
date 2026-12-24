@@ -6,7 +6,8 @@ const block = 384 * 1024
 export const maxBytes = 256 * 1024 * 1024
 export type Checkout = { id: string; hostId: string; path: string }
 export function arg(value: string): string {
-  if (/[\0-\x1f\x7f]/.test(value)) throw new Error('Unzulässiges Steuerzeichen im Pfad.')
+  if (/[\0-\x1f\x7f]/.test(value))
+    throw new Error('The path contains an invalid control character.')
   return "'" + value.replaceAll("'", "'\\''") + "'"
 }
 
@@ -23,12 +24,12 @@ export class Stage {
 
   constructor(runtime: Runtime, wt: Checkout) {
     if (wt.hostId !== 'local' || !wt.path.startsWith('/'))
-      throw new Error('Bitte einen nativen Orca-Workspace auf macOS oder Linux auswählen.')
+      throw new Error('Select a native Orca workspace on macOS or Linux.')
     this.runtime = runtime
     this.wt = wt
   }
   private target(name: string) {
-    if (!/^[a-z0-9-]+$/.test(name)) throw new Error('Ungültiger Transfername.')
+    if (!/^[a-z0-9-]+$/.test(name)) throw new Error('Invalid transfer name.')
     return { worktree: 'id:' + this.wt.id, relativePath: this.dir + '/' + name }
   }
   private async chunk(name: string, offset: number) {
@@ -39,7 +40,7 @@ export class Stage {
     })
     const data = Buffer.from(c.contentBase64, 'base64')
     if (data.length !== c.bytesRead || (!data.length && !c.eof))
-      throw new Error('Unvollständiger Datenblock.')
+      throw new Error('Incomplete data chunk.')
     return { data, eof: c.eof }
   }
   async *chunks(name: string, limit = maxBytes) {
@@ -48,9 +49,7 @@ export class Stage {
       const { data, eof } = await this.chunk(name, offset)
       offset += data.length
       if (offset > limit)
-        throw new Error(
-          'Größenlimit überschritten. Bitte größere Änderungen zuerst separat synchronisieren.'
-        )
+        throw new Error('Size limit exceeded. Sync larger changes separately first.')
       yield data
       if (eof) break
     }
@@ -127,12 +126,11 @@ export class Stage {
           continue
         }
         const content = reply.toString('utf8').trim()
-        if (content.startsWith('ERR '))
-          throw new Error('Übergabe fehlgeschlagen – ' + content.slice(4, 224))
+        if (content.startsWith('ERR ')) throw new Error('Handoff failed – ' + content.slice(4, 224))
         return content
       }
       throw new Error(
-        'Keine Bestätigung vom Orca-Terminal. Workspace und Terminal prüfen, bevor du es erneut versuchst.'
+        'No confirmation from the Orca terminal. Check the workspace and terminal before retrying.'
       )
     } finally {
       // Some hosts keep a terminal tab after the shell exits. Only close our own handle.
@@ -173,8 +171,8 @@ export async function usingStages<T>(stages: Stage[], work: () => Promise<T>): P
       [
         failure instanceof Error
           ? failure.message
-          : 'Ausführung abgeschlossen. Vor Wiederholung Ziel prüfen.',
-        'Temporäre Daten bitte entfernen',
+          : 'The operation finished. Check the destination before retrying.',
+        'Remove temporary files from',
         ...dirs
       ].join(' · ')
     )

@@ -68,8 +68,7 @@ export function register(api: OrcaWorkerApi, getFleet: () => Fleet) {
       void api.host
         .call('notifications.show', {
           title: 'Host Monitor · ' + host.name,
-          body:
-            high.map((k) => labels[k] + ' ' + v[k] + ' %').join(' · ') + ' · Kritische Auslastung'
+          body: high.map((k) => labels[k] + ' ' + v[k] + '%').join(' · ') + ' · Critical usage'
         })
         .catch(() => {})
     }
@@ -110,8 +109,8 @@ export function register(api: OrcaWorkerApi, getFleet: () => Fleet) {
     try {
       hosts = await getFleet().hosts()
     } catch {
-      hosts = [{ name: 'Dieser Rechner', id: 'local' }]
-      warning = 'Orca-Verbindungen nicht verfügbar'
+      hosts = [{ name: 'This computer', id: 'local' }]
+      warning = 'Orca connections unavailable'
     }
     removeUnused()
     active = await Promise.race([
@@ -123,8 +122,8 @@ export function register(api: OrcaWorkerApi, getFleet: () => Fleet) {
       void api.host
         .call('statusBar.update', {
           id: 'usage',
-          text: 'Pausiert',
-          tooltip: 'Zum Messen Host Monitor öffnen',
+          text: 'Paused',
+          tooltip: 'Open Host Monitor to start monitoring',
           tone: 'neutral'
         })
         .catch(() => {})

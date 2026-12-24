@@ -4,7 +4,7 @@
   "voice": {
     "model": "gpt-live-1.1",
     "voice": "marin",
-    "language": "Deutsch",
+    "language": "English",
     "apiKeyEnv": "OPENAI_API_KEY"
   },
   "sip": {

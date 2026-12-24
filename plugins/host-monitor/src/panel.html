@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,12 +9,12 @@
   <body>
     <header>
       <strong>Host Monitor</strong>
-      <button id="refresh" title="Aktualisieren" aria-label="Aktualisieren">
+      <button id="refresh" title="Refresh" aria-label="Refresh">
         <svg viewBox="0 0 24 24">
           <path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6" />
         </svg>
       </button>
-      <button id="settings" title="Einstellungen" aria-label="Einstellungen" aria-expanded="false">
+      <button id="settings" title="Settings" aria-label="Settings" aria-expanded="false">
         <svg viewBox="0 0 24 24">
           <path d="M4 7h3m4 0h9M4 17h9m4 0h3" />
           <circle cx="9" cy="7" r="2" />
@@ -24,20 +24,20 @@
     </header>
     <aside role="alert" hidden></aside>
     <form hidden>
-      <h2>Hosts und Reihenfolge</h2>
+      <h2>Host visibility and order</h2>
       <div id="order"></div>
-      <h2>Schwellwerte in %</h2>
-      <div class="limits"><span></span><span>Warnung</span><span>Kritisch</span></div>
+      <h2>Thresholds (%)</h2>
+      <div class="limits"><span></span><span>Warning</span><span>Critical</span></div>
       <label class="notify"
-        ><input type="checkbox" name="notify" /> Bei kritischer Auslastung benachrichtigen</label
+        ><input type="checkbox" name="notify" /> Notify me about critical usage</label
       >
-      <p>Messung und Meldungen laufen bei geöffnetem Panel.</p>
+      <p>Monitoring and alerts run while the panel is open.</p>
       <div class="actions">
-        <button type="button" id="cancel">Abbrechen</button><button type="submit">Speichern</button>
+        <button type="button" id="cancel">Cancel</button><button type="submit">Save</button>
       </div>
     </form>
     <main></main>
-    <footer>Verbindungen werden geladen …</footer>
+    <footer>Loading connections…</footer>
     <script src="../build/panel.js"></script>
   </body>
 </html>

@@ -27,21 +27,22 @@ async function checkHost(runtime: Runtime) {
     ].every((s) => status.capabilities?.includes(s))
   )
     throw new Error(
-      'Diese Orca-Version unterstützt keine native Codex-Übergabe. Bitte beide Hosts aktualisieren.'
+      'This version of Orca does not support native Codex handoffs. Update both hosts.'
     )
   return status.runtimeId
 }
 
 export async function review(fleet: Fleet, input: Selection) {
   if (!input || input.from === input.to || typeof input.untracked !== 'boolean')
-    throw new Error('Zwei unterschiedliche Hosts auswählen.')
+    throw new Error('Choose two different hosts.')
   const [hosts, source, target] = await Promise.all([
     fleet.hosts(),
     fleet.connect(input.from),
     fleet.connect(input.to)
   ])
   const ids = await Promise.all([checkHost(source), checkHost(target)])
-  if (ids[0] === ids[1]) throw new Error('Quelle und Ziel zeigen auf dieselbe Orca-Instanz.')
+  if (ids[0] === ids[1])
+    throw new Error('The source and destination point to the same Orca instance.')
   const [chats, projects, existing] = await Promise.all([
     sources(source),
     catalog(target),
@@ -49,7 +50,8 @@ export async function review(fleet: Fleet, input: Selection) {
   ])
   const row = chats.find((c) => c.chat.value === input.chat)
   const project = projects.find((p) => p.id === input.repo)
-  if (!row || !project) throw new Error('Chat oder Zielprojekt nicht gefunden. Bitte neu laden.')
+  if (!row || !project)
+    throw new Error('Chat or destination project not found. Reload and try again.')
   sameLayout(row.members, normalizeMembers(project.paths))
   const cursor = await stopped(source, input.chat)
   const duplicate = existing.some((s) => s.sessionId === row.session.sessionId)
@@ -97,18 +99,18 @@ export async function transfer(
   prompt: string,
   report: (change: Progress) => void
 ): Promise<Receipt> {
-  if (Date.now() > p.expires) throw new Error('Vorschau abgelaufen. Bitte erneut prüfen.')
+  if (Date.now() > p.expires) throw new Error('Preview expired. Review the handoff again.')
   if (typeof prompt !== 'string' || prompt.length > 8000)
-    throw new Error('Die nächste Aufgabe darf höchstens 8000 Zeichen lang sein.')
+    throw new Error('The next task cannot exceed 8,000 characters.')
   const { plan, source, target, row, project, input } = p
   const { members, session } = row
-  report({ message: 'Quellchat und Git-Stand prüfen', value: 0.06 })
+  report({ message: 'Checking the source chat and Git state', value: 0.06 })
   const live = await Promise.all([checkHost(source), checkHost(target)])
   if (live.some((id, i) => p.ids[i] !== id))
-    throw new Error('Orca wurde neu gestartet. Bitte neu prüfen.')
+    throw new Error('Orca restarted. Review the handoff again.')
   async function checkChat() {
     if ((await stopped(source, input.chat)) !== p.cursor)
-      throw new Error('Der Quellchat hat sich geändert. Bitte neu prüfen.')
+      throw new Error('The source chat changed. Review the handoff again.')
   }
   await checkChat()
   const src = new Stage(source, row.wt)
@@ -121,7 +123,7 @@ export async function transfer(
       const id = plan.duplicate ? randomUUID() : session.sessionId
       const log = prepareLog(await stageLog(src, session), session.sessionId, id)
       await checkChat()
-      report({ message: 'Neuen Ziel-Workspace erstellen', value: 0.2 })
+      report({ message: 'Creating the destination workspace', value: 0.2 })
       const { worktree } = await target.call<{ worktree: Workspace }>('worktree.create', {
         repo: 'id:' + project.id,
         name: plan.name,
@@ -135,7 +137,7 @@ export async function transfer(
         worktree.isMainWorktree ||
         worktree.path === project.path
       )
-        throw new Error('Orca meldet keinen neuen Checkout.')
+        throw new Error('Orca did not report a new checkout.')
       sameLayout(members, layout(worktree, project.paths))
       const dst = new Stage(target, worktree)
       stages.push(dst)
@@ -143,14 +145,14 @@ export async function transfer(
         worktree: 'id:' + worktree.id,
         agent: 'codex'
       })
-      if (!support.supported) throw new Error('Codex ist im Ziel-Workspace nicht verfügbar.')
+      if (!support.supported) throw new Error('Codex is unavailable in the destination workspace.')
       const total = await syncGit(src, dst, members, plan.name, changes, (i) =>
         report({
-          message: `${row.chat.repos[i]} übertragen (${i + 1}/${members.length})`,
+          message: `Transferring ${row.chat.repos[i]} (${i + 1}/${members.length})`,
           value: 0.28 + (i * 0.4) / members.length
         })
       )
-      report({ message: 'Dateien am Ziel prüfen', value: 0.73 })
+      report({ message: 'Verifying files at the destination', value: 0.73 })
       const check = await snapshot(dst, members, input.untracked)
       if (
         changes.some(
@@ -160,15 +162,15 @@ export async function transfer(
             a.workHash !== check[i].workHash
         )
       )
-        throw new Error('Ziel weicht vom Quellstand ab. Der Chat wurde nicht gestartet.')
+        throw new Error('The destination differs from the source. The chat did not start.')
       assertUnchanged(changes, await snapshot(src, members, input.untracked))
       await checkChat()
-      report({ message: 'Codex-Verlauf übertragen', value: 0.87 })
+      report({ message: 'Transferring the Codex transcript', value: 0.87 })
       await installLog(dst, session, id, log)
       // Remove transient files before the new agent can see them or run git add.
       await Promise.all(stages.map((s) => s.clean()))
       await checkChat()
-      report({ message: 'Nativen Chat öffnen', value: 0.96 })
+      report({ message: 'Opening the native chat', value: 0.96 })
       const chat = await createChat(target, worktree.id, id, prompt)
       return {
         name: plan.name,
@@ -186,12 +188,12 @@ export async function transfer(
     })
   } catch (e) {
     if (!created) throw e
-    const reason = e instanceof Error ? e.message : 'Übertragung fehlgeschlagen.'
+    const reason = e instanceof Error ? e.message : 'Transfer failed.'
     throw new Error(
       reason +
-        ' Ziel-Workspace ' +
+        ' Check destination workspace ' +
         plan.name +
-        ' vor einem neuen Versuch prüfen. Die Quelle bleibt erhalten.'
+        ' before retrying. The source is unchanged.'
     )
   }
 }

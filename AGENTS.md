@@ -1,24 +1,24 @@
-# Beiträge zu Orca Plugins
+# Contributing to Agent Toolkit
 
-Dieses Monorepo enthält npm-Workspaces unter `plugins/*`, `mcp-servers/*` und `packages/*` sowie Skills unter `skills/*`. Schreibe die öffentliche Dokumentation auf Deutsch, sprich Leser mit „du“ an und übernimm die Bezeichnungen aus dem Panel. Verwende erfundene Beispiele ohne echte Pfade zu Nutzerprofilen, Chats, Tokens oder Kopplungsadressen.
+This monorepo has npm workspaces under `plugins/*`, `mcp-servers/*` and `packages/*`, plus skills under `skills/*`. Write public documentation in English. Address the reader as “you” and use the exact labels shown in the UI. Use fictional examples. Keep real user profile paths, chats, tokens and pairing addresses out of examples.
 
-## Dokumentation gehört zur Änderung
+## Update documentation with each change
 
-Prüfe bei jeder Änderung am Plugin, welche der folgenden Seiten betroffen sind. Aktualisiere sie zusammen mit Code und Tests. Beschreibe den tatsächlich ausgelieferten Stand. Halte geplante Änderungen getrennt.
+Check which pages a change affects and update them alongside the code and tests. Document the behavior that ships. Keep proposals separate.
 
-| Bei Änderungen an … | Pflege unter `docs/<plugin-id>/` |
+| When you change | What to cover in `docs/<id>/` |
 | --- | --- |
-| Bedienung, Beschriftungen, Ergebnissen oder Fehlern | `user-guide.md` zeigt einen vollständigen Ablauf vom Öffnen bis zur Erfolgskontrolle, wichtige Varianten und konkrete Hilfe bei Fehlern. |
-| Einstellungen, Vorgaben, Umgebung, Rechten, gespeicherten Daten oder Limits | `konfiguration.md` nennt Ort, Standardwerte, gültige Eingaben, Geltungsbereich, Lebensdauer und Folgen. Trenne Benutzereingaben von festen Grenzen. Gibt es keine eigenen Einstellungen, beschreibe Voraussetzungen und Optionen pro Vorgang. |
-| Datenfluss, Protokoll, Speicherung, Abhängigkeiten oder Schutzprüfungen | `technik.md` verlinkt relevante Quellen und Tests. Erkläre pro wesentlicher Entscheidung das Problem, die gewählte Lösung und ihre Nachteile oder Grenzen. Belege das Verhalten mit Code oder Tests. Erfinde keine historischen Motive. |
+| Controls, labels, results or errors | In `user-guide.md`, walk through a complete task from opening the tool to verifying success. Cover common variations and specific recovery steps. |
+| Settings, defaults, environment, permissions, stored data or limits | In `configuration.md`, explain where each setting lives, its default, valid inputs, scope, lifetime and effects. Distinguish user choices from fixed limits. For tools without settings, document prerequisites and per-operation options. |
+| Data flow, protocols, storage, dependencies or safeguards | In `architecture.md`, link to the relevant code and tests. For each important decision, explain the problem, how the implementation addresses it and the trade-offs. Use evidence from the code. Avoid attributing motives to past authors. |
 
-- **Neues Plugin** — Verwende die ID aus `plugins/<id>/orca-plugin.json` für den Dokuordner. Lege alle drei Seiten an und verlinke sie in der [Übersicht](docs/README.md) und der [Repo-README](README.md). Prüfe bei Umbenennung oder Entfernung auch die Links und Installationsbeispiele.
-- **Paket** — [Der Build](scripts/build.mjs) kopiert `plugins/<id>/README.md` ohne den Dokuordner. Halte die Kurzanleitung mit Installation, Bedienung und wichtigen Zugriffs- und Datenhinweisen eigenständig nutzbar. Nutze dort für die ausführliche Doku einen absoluten GitHub-Link. Verwende innerhalb des Repos sonst relative Links.
-- **Gemeinsame Änderungen** — Pflege Installation und Freigabe in [docs/README.md](docs/README.md), Entwicklung und Build in der Repo-README. Bei Änderungen am [Runtime-Client](packages/orca-runtime-client/src/index.ts) prüfe [dessen Beschreibung](docs/runtime-client.md) und die betroffenen Seiten aller Plugins.
-- **Abgleich** — Vergleiche Rechte und Einstiegspunkte mit dem Manifest, Standardwerte und Grenzen mit Panel, Protokoll und Worker. Prüfe Beispielbefehle mit den npm-Skripten und der lokalen CLI-Hilfe. Übernimm keine generierten Dateien aus `dist/`, `build/` oder `.orca/` in Git.
+- For plugins, use the ID in `plugins/<id>/orca-plugin.json`. For MCP servers and skills, use the component directory name. Create all three pages and link them from the [documentation index](docs/README.md) and [repository README](README.md). Check links and installation examples when you rename or remove a component.
+- [The build](scripts/build.mjs) copies `plugins/<id>/README.md` without the documentation directory. Keep packaged READMEs usable on their own. Cover installation, operation, access and data handling. Use absolute GitHub links to the full guides in packaged READMEs and relative links elsewhere in the repository.
+- Keep shared installation and approval instructions in [docs/README.md](docs/README.md) and development and build instructions in the repository README. When changing the [runtime client](packages/orca-runtime-client/src/index.ts), review its [documentation](docs/runtime-client.md) and all affected plugin pages.
+- Check permissions and entry points against the manifest. Check defaults and limits against the panel, protocol and worker. Verify commands against npm scripts and local CLI help. Keep generated files under `dist/`, `build/` and `.orca/` out of Git.
 
-## Vor dem Abschluss
+## Before finishing
 
-1. Führe für Dokuänderungen im Repo-Stamm `node --test tests/docs.test.ts` aus. Der Test prüft die Seiten für Plugins, MCP-Server und Skills sowie lokale Linkziele. Kontrolliere Inhalte, Beispiele und Diagramme zusätzlich selbst.
-2. Nutze für Code- und Paketänderungen mit Node.js 24, npm 11, Git und Orca Desktop nach `npm ci` den Befehl `npm run check`. Er enthält auch den Doku-Test.
-3. Führe bei Änderungen am Runtime-Client immer `npm run test:e2e` aus. Die [Integrationstests](README.md#integrationstests) benötigen zusätzlich Codex und Google Chrome. Berichte, welche Prüfungen liefen und welche offen sind.
+1. For documentation changes, run `node --test tests/docs.test.ts` from the repository root. It checks component pages and local links. Review content, examples and diagrams manually as well.
+2. For code or package changes, run `npm ci` followed by `npm run check` with Node.js 24, npm 11, Git and Orca Desktop. The full check includes the documentation tests.
+3. Always run `npm run test:e2e` when changing the runtime client. The [integration tests](README.md#integration-tests) also require Codex and Chrome or Chromium. Report which checks ran and any that remain outstanding.

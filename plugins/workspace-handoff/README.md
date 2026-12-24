@@ -1,53 +1,53 @@
 # Workspace Handoff
 
-Übertrage einen nativen Codex-Chat und den zugehörigen Git-Stand zwischen zwei Orca-Hosts. Auf dem Ziel entsteht ein eigener Workspace. Das Original bleibt erhalten. Unter **Aufgaben** siehst du nach einem Neustart, wo du weiterarbeiten kannst.
+Transfer a native Codex chat and its Git state between two Orca hosts. The destination gets a new workspace and the source keeps its copy. After a restart, open **Tasks** to see where to continue.
 
-[Ausführliche Anleitung mit Konfiguration und Technik auf GitHub](https://github.com/skowrons/orca-plugins/blob/master/docs/workspace-handoff/user-guide.md)
+[Full user guide, configuration and architecture on GitHub](https://github.com/skowrons/agent-toolkit/blob/master/docs/workspace-handoff/user-guide.md)
 
-## Installation
+## Install
 
-1. Kopple den Zielhost in Orca. Eine reine SSH-Verbindung ohne erreichbare Orca-Runtime genügt nicht.
-2. Öffne auf beiden Hosts das zugehörige Git-Projekt in Orca. Für mehrere Repos brauchst du dasselbe Verzeichnislayout in einem Orca-Multi-Repo-Projekt. Git muss auf beiden Seiten eine gemeinsame Historie finden.
-3. Richte Codex im eigenen Benutzerprofil des Zielhosts ein. Anmeldedaten des Profils werden nicht kopiert. Für persönliche Konten eignen sich getrennte Unix-Benutzer und Orca-Profile.
-4. Führe im Monorepo mit Node.js 24, npm 11, Git und Orca Desktop ab 1.4.312 die folgenden Befehle auf dem Desktop aus.
+1. Pair the destination in Orca. It needs a reachable Orca runtime in addition to any SSH access.
+2. Open the corresponding Git project in Orca on both hosts. Multi-repository projects need matching relative paths. Each pair of repositories needs shared Git history.
+3. Set up Codex for the user on the destination. Handoff leaves profile credentials behind. Use separate operating system accounts and Orca profiles for separate personal accounts.
+4. On your desktop, run the following in the repository root with Node.js 24, npm 11, Git and Orca Desktop 1.4.312 or later.
 
 ```sh
 npm ci
-npm run build
+npm run build --workspace=plugins
 orca plugin inspect ./dist/workspace-handoff --json
 orca plugin install ./dist/workspace-handoff --json
 ```
 
-Prüfe bei `approval_required` die angezeigten Zugriffe. Orca gibt einen Freigabebefehl mit dem Fingerabdruck genau dieses Pakets aus. Verwende ihn nur für den geprüften Build. Öffne nach der Installation **Workspace Handoff** in Orcas rechter Seitenleiste. Für die Entwicklung eignet sich alternativ `orca plugin dev load ./plugins/workspace-handoff --json` nach dem Build.
+If Orca returns `approval_required`, review the permissions. Use the approval command Orca provides only for the build whose fingerprint you verified. Open **Workspace Handoff** in Orca's right sidebar. For development, you can also run `orca plugin dev load ./plugins/workspace-handoff --json` after building.
 
-Der `trusted-worker` läuft mit den Rechten deines Benutzerkontos. Er nutzt Desktop-Benachrichtigungen, den eigenen Plugin-Speicher und interne Runtime-Schnittstellen. Er liest Chatverläufe und Projektinformationen, öffnet kurzlebige Terminals, führt Shell- und Git-Befehle aus und erstellt Workspaces und Codex-Chats. Die Modulpfade und RPC-Formate können sich mit Orca-Updates ändern.
+The `trusted-worker` runs as your user. It uses desktop notifications, plugin storage and internal runtime interfaces. It reads transcripts and project details, opens temporary terminals, runs shell and Git commands, and creates workspaces and Codex chats. Module paths and RPC formats can change with Orca updates.
 
-## Übergabe
+## Transfer a workspace
 
-1. Wähle **Neue Übergabe**, wenn du bereits Aufgaben siehst. Wähle **Quelle**, **Ziel**, **Chat** und **Zielprojekt**.
-2. Aktiviere **Neue Dateien mitnehmen**, falls unversionierte Dateien dazugehören. Die Auswahl gilt für sämtliche beteiligten Repos. Prüfe insbesondere lokale Konfigurationen und Zugangsdaten. Ignorierte, unversionierte Dateien bleiben zurück.
-3. **Übergabe prüfen** zeigt den Zielpfad des Projekts, den neuen Workspace-Namen, die Commits und Änderungen pro Repo. Bei neuen Dateien werden bis zu sechs Namen pro Repo angezeigt. Eine Vorschau gilt fünf Minuten.
-4. Mit leerer Folgeaufgabe öffnet **Jetzt übertragen** den Chat ohne Modellanfrage. Mit einem Auftrag sendet **Übergeben und starten** die Nachricht über das Codex-Konto mit den Berechtigungen des Zielhosts.
-5. Öffne den Workspace über **Im neuen Fenster öffnen** oder anhand des angezeigten Namens auf dem Zielhost. Arbeite nur dort weiter. Ist die Codex-ID am Ziel bereits bekannt, erhält die Kopie eine neue ID.
+1. If **Tasks** is visible, select **New handoff**. Choose **Source**, **Destination**, **Chat** and **Destination project**.
+2. Turn on **Include new files** to include untracked files across all participating repositories. Check for local configuration and credentials first. Ignored untracked files stay behind.
+3. Select **Review handoff**. Check the destination project path, the new workspace name, and the commits and changes per repository. The preview shows up to six new file names per repository and expires after five minutes.
+4. Leave **Next task (optional)** empty and select **Transfer now** to open the chat without a model request. Enter a task and select **Transfer and start** to send it using the destination's Codex account and permissions.
+5. Select **Open in new window** or find the displayed workspace name on the destination. Continue working only there. If the destination already knows the Codex ID, the copy gets a new one.
 
-## Aufgaben und Rückweg
+## Tasks and return trips
 
-- **Öffnen** zeigt den letzten Workspace. **Letzte zwei Stände vergleichen** prüft jeden Git-Stand gegen den Zeitpunkt der letzten Übergabe. Bei ausgelassenen unversionierten Dateien zählt nur die Anzahl je Repo. Reine Chatänderungen und ignorierte Dateien bleiben beim Git-Vergleich außen vor.
-- **Rückweg vorbereiten** wählt den letzten Zielchat und das frühere Quellprojekt aus. Prüfe die Dateiauswahl erneut. Der Rückweg erzeugt einen neuen Workspace ohne automatischen Merge. Eine ältere Kopie beginnt nach einer Warnung einen eigenen Verlauf.
-- **Übergabe vormerken** oder **Rückgabe vormerken** fordert einmal eine Desktop-Meldung an, sobald der Chat frei und das Zielprojekt erreichbar ist. Bei laufendem Orca mit aktiviertem Plugin prüft der Worker offene Vormerkungen etwa alle 20 Sekunden, auch bei geschlossener Seitenleiste und nach einem Neustart. Diese Prüfung öffnet keine Terminals und startet weder Transfer noch Modellanfrage.
-- **Vormerkung aufheben** beendet die Überwachung. **Aus Verlauf entfernen** löscht nach Bestätigung nur den lokalen Eintrag samt Vormerkung. Die Workspaces und Chats bleiben erhalten.
+- **Open** shows the latest workspace. **Compare last two workspaces** compares each copy with its own Git state at the last handoff. For excluded untracked files, it compares only counts per repository. It skips chat-only changes and ignored untracked files.
+- **Prepare return** selects the latest destination chat and the previous source project. Review the file selection again. Each return creates a new workspace without merging. Starting from an older copy creates a separate history after a warning.
+- **Set handoff reminder** or **Set return reminder** requests one desktop notification when the chat is ready and the project is reachable. With Orca running and the plugin enabled, the worker checks pending reminders about every 20 seconds, even with the sidebar closed. Checks resume after restart. They open no terminals, transfer no files and send no model requests.
+- **Cancel reminder** stops monitoring. **Remove from history** asks for confirmation before deleting the local entry and reminder. Workspaces and chats remain intact.
 
-## Daten und Grenzen
+## Data and limits
 
-- Der ausgewählte Codex-Verlauf kann Prompts, Antworten, Tool-Ausgaben, lokale Pfade und sensible Daten enthalten. Wähle nur vertrauenswürdige Projekte, Konten und Hosts. Es gibt keine automatische Anonymisierung oder Prüfung der Provider-Richtlinien.
-- Unterstützt werden eigenständige Codex-Sitzungsdateien im JSONL-Format bis 64 MiB. Komprimierte Verläufe, abhängige Chats und separate Anhänge sind nicht abgedeckt. Die Ziel-Runtime muss den Sitzungsspeicher ihres Terminal-Benutzers lesen können. Der Worker nutzt `CODEX_HOME` oder `~/.codex`.
-- Die Hosts benötigen Git, eine POSIX-Shell und `sha256sum` oder `shasum`. Git-Bundles und getrennte Patches für Index und Arbeitsverzeichnis übertragen bis zu 32 Repos mit insgesamt 256 MiB Git-Daten ohne Push. Submodule, offene Konflikte, separate Git-LFS-Objekte, andere lokale Branches und Stashes sind nicht abgedeckt. Die Workspace-Erstellung überspringt Setup-Skripte.
-- Der lokale Plugin-Speicher enthält bis zu 20 Aufgaben mit jeweils bis zu zehn Stationen, darunter bis zu acht Vormerkungen. Titel, Namen, IDs, Zeiten, Prüfsummen und Vormerkstatus können vertrauliche Angaben und Pfade enthalten. Der Verlauf enthält keine Chatdateien, Patches oder Folgeaufträge.
+- Transcripts can contain prompts, responses, tool output, local paths and secrets. Choose trusted projects, accounts and hosts. The plugin does not redact content or enforce provider policies.
+- Standalone Codex JSONL transcripts up to 64 MiB are supported. Compressed transcripts, dependent chats and separate attachments are unsupported. The destination runtime needs access to its terminal user's session store under `CODEX_HOME` or `~/.codex`.
+- Both hosts need Git, a POSIX shell and `sha256sum` or `shasum`. Git bundles and separate index and working-tree patches carry up to 256 MiB of Git data across at most 32 repositories without a push. Submodules and unresolved conflicts block transfer. Separate Git LFS objects, other local branches and stashes stay behind. Workspace creation skips setup scripts.
+- Plugin storage holds up to 20 tasks with ten stops each and up to eight reminders overall. Titles, names, IDs, timestamps, checksums and reminder state can reveal sensitive details and paths. Local history excludes transcripts, patches and follow-up tasks.
 
-## Fehlerbehandlung
+## Recovery
 
-Bei einer Änderung seit der Vorschau erneut prüfen. Bei Verbindungsabbruch zuerst das Ziel kontrollieren. Ein angelegter Workspace oder eine importierte Codex-Datei kann bereits vorhanden sein. Das Plugin lässt diese zur Kontrolle stehen. Es löscht ausschließlich seine eigens angelegten temporären Ordner mit dem Präfix `.orca-handoff-`. Ein harter Prozessabbruch kann dort Kopien von Patches und Verlaufsdaten hinterlassen. Prüfe betroffene Workspaces vor einem erneuten Lauf.
+If anything changed after preview, review again. If you lose the connection, first check the destination for a workspace or imported transcript. The plugin leaves them in place for inspection. It only removes its own temporary `.orca-handoff-` directories. A hard interruption can leave copies of patches and history there. Inspect affected workspaces before retrying.
 
-## Getesteter Stand
+## Test coverage
 
-Version 0.2.0 wurde unter Linux mit Orca 1.4.321 getestet. Die automatisierten Tests verwenden zwei getrennte Orca-Profile, einen lokalen Modell-Testserver und einen echten Codex-App-Server. Plugin-Speicher und Desktop-Meldungen sind im Worker-Test simuliert. Ein echter Rechnerwechsel, die Zustellung durch das Betriebssystem und der sichtbare Fensterwechsel sind separat zu prüfen.
+Version 0.2.0 was tested on Linux with Orca 1.4.321. Automated tests use two isolated Orca profiles, a local model stub and a real Codex app server. The worker test simulates plugin storage and desktop notifications. Transfers between physical machines, OS notification delivery and visible window switching require separate verification.

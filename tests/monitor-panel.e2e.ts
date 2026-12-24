@@ -26,9 +26,9 @@ test('packaged monitor in narrow and wide Chrome frames', async (t) => {
     at: 0
   }
   const hosts = [
-    { id: 'local', name: 'Dieser Mac' },
+    { id: 'local', name: 'This Mac' },
     { id: 'r', name: 'Development Server' },
-    { id: 's', name: 'Testserver' }
+    { id: 's', name: 'Test server' }
   ]
   let step = 0
   const start = Date.now() - 295000
@@ -60,6 +60,7 @@ test('packaged monitor in narrow and wide Chrome frames', async (t) => {
   })
   await page.addInitScript('window.orca={plugin:{request:(...args)=>window.request(...args)}}')
   await page.goto(new URL('../dist/host-monitor/src/panel.html', import.meta.url).href)
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en')
   await page.getByText(/Offline/).waitFor()
   assert.equal(await page.locator('.meter').count(), 7)
   assert.equal(await page.locator('.meter.critical').count(), 1)
@@ -89,16 +90,16 @@ test('packaged monitor in narrow and wide Chrome frames', async (t) => {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 220)
   if (process.env.MONITOR_PREVIEW)
     await page.screenshot({ path: process.env.MONITOR_PREVIEW + '/narrow.png', fullPage: true })
-  await page.getByText('Dieser Mac').click()
+  await page.getByText('This Mac').click()
   await page.locator('.summary').waitFor()
-  await page.getByLabel('Einstellungen').click()
-  await page.getByLabel('CPU Warnung').fill('98')
-  await page.getByText('Speichern').click()
+  await page.getByLabel('Settings').click()
+  await page.getByLabel('CPU warning').fill('98')
+  await page.getByText('Save').click()
   await page.getByRole('alert').waitFor()
-  await page.getByLabel('CPU Warnung').fill('65')
-  await page.getByLabel('Testserver', { exact: true }).uncheck()
-  await page.getByLabel('Development Server nach oben').click()
-  await page.getByText('Speichern').click()
+  await page.getByLabel('CPU warning').fill('65')
+  await page.getByLabel('Test server', { exact: true }).uncheck()
+  await page.getByLabel('Move Development Server up').click()
+  await page.getByText('Save').click()
   await page.locator('form').waitFor({ state: 'hidden' })
   assert.deepEqual(prefs.hidden, ['s'])
   assert.deepEqual(prefs.order, ['r', 'local', 's'])

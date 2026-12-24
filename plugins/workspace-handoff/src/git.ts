@@ -13,7 +13,7 @@ export type Change = {
 type Transport = { size: number; hash: string }
 export function normalizeMembers(paths: string[]): Member[] {
   if (paths.length < 1 || paths.length > 32)
-    throw new Error('Der Workspace braucht 1 bis 32 Git-Repos.')
+    throw new Error('The workspace must contain 1 to 32 Git repositories.')
   const names = new Set<string>()
   return paths
     .map((path) => {
@@ -24,7 +24,7 @@ export function normalizeMembers(paths: string[]): Member[] {
         path.split('/').some((s) => s === '..' || s.toLowerCase() === '.git' || !s) ||
         names.has(path)
       )
-        throw new Error('Ungültiger oder doppelter Repo-Pfad.')
+        throw new Error('Invalid or duplicate repository path.')
       arg(path)
       names.add(path)
       return { path, name: path }
@@ -33,13 +33,13 @@ export function normalizeMembers(paths: string[]): Member[] {
 }
 export function sameLayout(a: Member[], b: Member[]) {
   if (a.length !== b.length || a.some((m, i) => m.path !== b[i].path))
-    throw new Error('Die Repo-Pfade der beiden Workspaces stimmen nicht überein.')
+    throw new Error('Repository paths differ between workspaces.')
 }
 const commitId = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
 const sha256 = /^[a-f0-9]{64}$/
 function repo(member: Member, i: number) {
   return `
-error='Repository ${i + 1} ist kein eigenes Git-Arbeitsverzeichnis'
+error='Repository ${i + 1} is not a separate Git working tree'
 cd "$base"/${arg(member.path)}
 test "$(git rev-parse --is-inside-work-tree)" = true
 test -z "$(git rev-parse --show-prefix)"
@@ -61,13 +61,13 @@ export function snapshotScript(members: Member[], includeNew: boolean) {
         (m, i) =>
           repo(m, i) +
           `
-error='Repository ${i + 1} hat Konflikte, Submodule oder keinen Commit'
+error='Repository ${i + 1} has conflicts, submodules or no commits'
 head=$(git rev-parse --verify HEAD)
 git ls-files -u > "$prefix-conflicts"
 test ! -s "$prefix-conflicts"
 git ls-files --stage > "$prefix-index"
 if grep -q '^160000 ' "$prefix-index"; then exit 1; fi
-error='Änderungen in Repository ${i + 1} konnten nicht gelesen werden'
+error='Could not read changes in repository ${i + 1}'
 git ls-files --others --exclude-standard -z -- . ':(exclude,top).orca-handoff-*' > "$prefix-new"
 new=$(tr -cd '\\000' < "$prefix-new" | wc -c | tr -d ' ')
 ${exportDiff} --cached "$head" -- > "$prefix-staged"
@@ -113,7 +113,7 @@ export async function snapshot(
 ): Promise<Change[]> {
   const result = await stage.run(snapshotScript(members, includeNew))
   const rows = result.split('\n')
-  if (rows.length !== members.length) throw new Error('Die Git-Vorschau ist unvollständig.')
+  if (rows.length !== members.length) throw new Error('The Git preview is incomplete.')
   return rows.map((line) => {
     const [head, a, b, c, indexHash, workHash] = line.split(' ')
     const counts = [a, b, c].map(Number)
@@ -123,7 +123,7 @@ export async function snapshot(
       !sha256.test(workHash) ||
       !counts.every((n) => Number.isSafeInteger(n) && n >= 0)
     )
-      throw new Error('Ungültige Git-Vorschau.')
+      throw new Error('Invalid Git preview.')
     return {
       head,
       staged: counts[0],
@@ -136,7 +136,7 @@ export async function snapshot(
 }
 export function assertUnchanged(before: Change[], after: Change[]) {
   if (JSON.stringify(before) !== JSON.stringify(after))
-    throw new Error('Dateien oder Commits haben sich geändert. Bitte die Vorschau neu laden.')
+    throw new Error('Files or commits have changed. Refresh the preview.')
 }
 
 function targetScript(members: Member[], name: string) {
@@ -147,7 +147,7 @@ function targetScript(members: Member[], name: string) {
         (m, i) =>
           repo(m, i) +
           `
-error='Ziel ${i + 1} ist kein unveränderter neuer Branch'
+error='Destination ${i + 1} must be a clean new branch'
 branch=$(git branch --show-current)
 case "$branch" in ${arg(name)}|*/${arg(name)}) ;; *) exit 1 ;; esac
 git status --porcelain --untracked-files=all -- . ':(top,exclude).orca-handoff-*' > "$prefix-check"
@@ -171,7 +171,7 @@ function packScript(members: Member[], changes: Change[]) {
           repo(m, i) +
           `
 head=${changes[i].head}
-error='Keine gemeinsame Basis für Repository ${i + 1}. Ziel-Clone aktualisieren oder Projekt prüfen.'
+error='No common base for repository ${i + 1}. Update the destination clone or check the project.'
 test "$(git rev-parse HEAD)" = "$head"
 common=''
 while IFS= read -r candidate; do
@@ -181,7 +181,7 @@ while IFS= read -r candidate; do
   fi
 done < "$prefix-bases"
 test -n "$common"
-error='Git-Bundle für Repository ${i + 1} konnte nicht erstellt werden'
+error='Could not create a Git bundle for repository ${i + 1}'
 if test "$head" = "$common"; then
   : > "$prefix-bundle"
 else
@@ -206,15 +206,15 @@ function applyScript(members: Member[], name: string, changes: Change[], data: T
         (m, i) =>
           repo(m, i) +
           `
-error='Prüfsumme für Repository ${i + 1} stimmt nicht überein'
+error='Checksum mismatch for repository ${i + 1}'
 ${parts.map((part, k) => (data[i][k].size ? `test "$(digest "$prefix-${part}")" = ${data[i][k].hash}` : '')).join('\n')}
-error='Das neue Ziel ${i + 1} wurde zwischenzeitlich verändert'
+error='Destination ${i + 1} changed during the transfer'
 test "$(git rev-parse HEAD)" = "$(cat "$prefix-initial")"
 branch=$(git branch --show-current)
 case "$branch" in ${arg(name)}|*/${arg(name)}) ;; *) exit 1 ;; esac
 git status --porcelain --untracked-files=all -- . ':(top,exclude).orca-handoff-*' > "$prefix-check"
 test ! -s "$prefix-check"
-error='Bundle oder Änderungen in Repository ${i + 1} konnten nicht angewendet werden'
+error='Could not apply the bundle or changes in repository ${i + 1}'
 if test -s "$prefix-bundle"; then
   git bundle verify "$prefix-bundle" >/dev/null
   git bundle unbundle "$prefix-bundle" >/dev/null
@@ -248,33 +248,33 @@ export async function syncGit(
         .split('\n')
         .every((s) => commitId.test(s))
     )
-      throw new Error('Ungültige Zielhistorie.')
+      throw new Error('Invalid destination history.')
     await source.put(file, bases)
   }
   const lines = (await source.run(packScript(members, changes))).split('\n')
   if (lines.length !== members.length * parts.length)
-    throw new Error('Git-Paket ist unvollständig.')
+    throw new Error('The Git package is incomplete.')
   let total = 0
   const files = members.map((_, i) =>
     parts.map((part, k) => {
       const [count, hash] = lines[i * parts.length + k].split(' ')
       const size = Number(count)
       if (!Number.isSafeInteger(size) || size < 0 || !sha256.test(hash))
-        throw new Error('Ungültiges Git-Paket.')
+        throw new Error('Invalid Git package.')
       if (k > 0 && hash !== (part === 'staged' ? changes[i].indexHash : changes[i].workHash))
-        throw new Error('Die Änderungen passen nicht mehr zur Vorschau.')
+        throw new Error('The changes no longer match the preview.')
       total += size
       return { size, hash }
     })
   )
   if (total > maxBytes)
-    throw new Error('Git-Paket größer als 256 MiB. Bitte den Ziel-Clone aktualisieren.')
+    throw new Error('The Git package exceeds 256 MiB. Update the destination clone.')
   for (let i = 0; i < members.length; i++) {
     progress(i)
     for (const [k, part] of parts.entries()) {
       const { size } = files[i][k]
       if (size && (await source.relay(`r${i}-${part}`, target, size)) !== size)
-        throw new Error('Unvollständige Übertragung.')
+        throw new Error('Incomplete transfer.')
     }
   }
   await target.run(applyScript(members, name, changes, files))

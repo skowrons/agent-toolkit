@@ -31,7 +31,7 @@ export const configSchema = z.strictObject({
     .strictObject({
       model: label.default('gpt-live-1.1'),
       voice: label.default('marin'),
-      language: label.default('Deutsch'),
+      language: label.default('English'),
       apiKeyEnv: variable.default('OPENAI_API_KEY')
     })
     .prefault({}),

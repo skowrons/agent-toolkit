@@ -48,6 +48,9 @@ test('configuration fails closed and never prints credentials', (t) => {
   }
   const example = readConfig(fileURLToPath(new URL('../config.example.json', import.meta.url)))
   assert.equal(example.mode, 'simulate')
+  assert.equal(example.voice.language, 'English')
+  assert.equal(configSchema.parse({}).voice.language, 'English')
+  assert.equal(configSchema.parse({ voice: { language: 'French' } }).voice.language, 'French')
   writeFileSync(path, JSON.stringify({ ...example, mode: 'live' }))
   assert.throws(() => readConfig(path), /Replace the example/)
   example.voice.apiKeyEnv = 'TEST_VOICE_CALLS_KEY'

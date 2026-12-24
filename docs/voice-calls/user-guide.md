@@ -1,10 +1,10 @@
-# Voice Calls nutzen
+# Use Voice Calls
 
-Ein Bot kann einen freigegebenen Kontakt anrufen, eine konkrete Frage stellen und die Antwort abholen. Mehrere Bots können sich den Server und die Anruflimits teilen. Der Server selbst überwacht keine Aufgaben. Das Ereignis und die inhaltlichen Regeln legst du im Bot fest, zum Beispiel mit dem [Front-Desk-Skill](../front-desk/user-guide.md).
+A bot can call an approved contact, ask one specific question and retrieve the answer. Multiple bots can share the server and its call limits. The server does not monitor tasks. Set the trigger and callback rules in your bot, optionally with the [Front Desk skill](../front-desk/user-guide.md).
 
-## 1. Server bauen
+## 1. Build the server
 
-Führe die Befehle mit Node.js 24 und npm 11 im Stammverzeichnis des Repos aus.
+Use Node.js 24 and npm 11. Run these commands in the repository root.
 
 ```sh
 npm ci --workspace=mcp-servers/voice-calls
@@ -12,58 +12,58 @@ npm run check:mcp
 node mcp-servers/voice-calls/build/index.js --check
 ```
 
-Ohne Konfigurationsdatei läuft der Server über stdio in der Simulation. Der Kontakt heißt `owner`. Der Server baut keine externe Verbindung auf. Der Verlauf bleibt im Arbeitsspeicher. Ruhezeiten und Limits gelten auch hier. `--check` prüft die gewählte Konfiguration und die Verfügbarkeit benötigter Geheimnisse offline und beendet sich sofort.
+Without a configuration file, the server uses stdio in simulation mode. The contact is `owner`. The server makes no external calls and stores history in memory. Quiet hours and call limits still apply. The `--check` option validates the selected configuration and availability of required secrets offline, then exits.
 
-## 2. In Orca einbinden
+## 2. Connect to Orca
 
-1. Lege unter **Settings → MCP servers → Custom server** einen lokalen stdio-Server an. Verwende als Kommando den absoluten Pfad aus `command -v node` und als erstes Argument den absoluten Pfad zu `mcp-servers/voice-calls/build/index.js`. Für die Simulation reicht das bereits.
-2. Aktiviere unter **Advanced → Share one process across agents** einen gemeinsamen Prozess, wenn die Bots denselben Verlauf sehen dürfen. Richte den Server auf jedem relevanten Host ein oder verwende einen zentralen HTTP-Dienst. Siehe [MCP-Server in Orca](https://orca.dev/docs/agents/mcp-servers).
-3. Aktiviere den Server unter **Tools → Your MCP servers** für die gewünschten [Orca-Bots](https://orca.dev/docs/bots/connectors#other-apps-and-tools). Gib jedem Bot eine Rückrufregel. Über stdio teilen sich alle angebundenen Bots einen Zugang mit allen konfigurierten Kontakten.
+1. Create a local stdio server under **Settings → MCP servers → Custom server**. Use the absolute path from `command -v node` as the command. Set the first argument to the absolute path to `mcp-servers/voice-calls/build/index.js`. That is all you need for simulation.
+2. Enable **Advanced → Share one process across agents** if bots may share history and replies. Configure the server on each relevant host or use one central HTTP service. See [MCP servers in Orca](https://orca.dev/docs/agents/mcp-servers).
+3. Enable the server under **Tools → Your MCP servers** for the selected [Orca bots](https://orca.dev/docs/bots/connectors#other-apps-and-tools). Give each bot a callback rule. All bots using the same stdio server have access to every configured contact.
 
-## 3. Eine Anfrage prüfen
+## 3. Verify a request
 
-Teste im Simulationsmodus `request_call` mit diesen Argumenten. Verwende für jede neue Anfrage eine neue UUID.
+Confirm that `request_call` lists `simulate` mode, then try these arguments. Generate a fresh UUID for each new request.
 
 ```json
 {
   "request_id": "f83d2cd0-d509-4fcb-baac-07a19d804e06",
   "recipient": "owner",
-  "subject": "Rückfrage zum Build",
-  "objective": "Sollen wir die letzte stabile Version testen oder auf die Korrektur warten?"
+  "subject": "Build question",
+  "objective": "Should we test the last stable version or wait for the fix?"
 }
 ```
 
-Bei `simulated` war die Anfrage zulässig. `quiet_hours` bedeutet, dass die Ruhezeit greift. Ohne Konfiguration gilt 20 bis 8 Uhr UTC. Für einen Test zu jeder Tageszeit kannst du in einer privaten Kopie von [config.example.json](../../mcp-servers/voice-calls/config.example.json) im Modus `simulate` den Wert `limits.quietHours` auf `null` setzen.
+A `simulated` result means the request was allowed. A `quiet_hours` result means the quiet period is active, by default from 20:00 to 08:00 UTC. To test at any hour, use a private copy of [config.example.json](../../mcp-servers/voice-calls/config.example.json) with `mode` set to `simulate` and `limits.quietHours` set to `null`.
 
-Bei `simulated` merke dir die zurückgegebene `call_id`. Rufe `get_call` mit dieser ID auf. In `list_calls` muss derselbe Vorgang erscheinen. Wiederhole die Anfrage einmal mit derselben UUID und identischen Angaben. Du solltest dieselbe ID erhalten und nur einen Eintrag sehen.
+For a successful simulation, save the `call_id` and pass it to `get_call`. The same record should appear in `list_calls`. Repeat the request once with identical arguments, including the UUID. You should get the same ID and see just one entry.
 
-## 4. Rückruf freigeben und Antwort prüfen
+## 4. Enable a callback and check the reply
 
-Richte [eigene Kontakte und den SIP-Trunk](konfiguration.md) ein. **Im Modus `live` kann schon die erste zulässige Anfrage einen kostenpflichtigen Anruf auslösen.** Stimme den Test vorher mit dem Empfänger ab. Nutze eine neue UUID und eine Frage ohne vertrauliche Angaben. Der Dienst wählt sofort. Wenn die Frage entfällt, fordere den Abbruch mit `cancel_call` an und kontrolliere das Ergebnis mit `get_call`.
+Set up [your own contacts and SIP trunk](configuration.md). **In live mode, even the first allowed request can immediately place a billable call.** Arrange the test with the recipient in advance. Use a fresh UUID and a question without sensitive details. If the task is withdrawn, request cancellation with `cancel_call` and verify the outcome with `get_call`.
 
-| Werkzeug | Eingabe und Wirkung |
+| Tool | Inputs and result |
 | --- | --- |
-| `request_call` | `request_id`, `recipient`, `subject`, `objective` und optional `context`. Gibt eine `call_id` mit Status oder einen Sperrgrund zurück. |
-| `get_call` | `call_id` liefert Status, ggf. Dauer und im ausführenden Prozess die vorübergehend verfügbare Antwort als `caller_transcript`. |
-| `cancel_call` | `call_id` fordert den Abbruch an. Prüfe den Endzustand mit `get_call`. |
-| `list_calls` | Die letzten Aufträge dieses Zugangs ohne Gesprächsinhalte. `limit` ist optional und liegt zwischen 1 und 100. |
+| `request_call` | Provide `request_id`, `recipient`, `subject`, `objective` and optional `context`. Returns a `call_id` with status or a reason for blocking the request. |
+| `get_call` | Provide `call_id` to retrieve status, duration when available and, in the process that placed the call, a temporary `caller_transcript`. |
+| `cancel_call` | Provide `call_id` to request cancellation. Verify the final state with `get_call`. |
+| `list_calls` | Lists recent calls for this credential without transcripts. Optional `limit` accepts 1–100. |
 
-Der [Live-Adapter](../../mcp-servers/voice-calls/src/live.ts) steuert den Anruf über die [OpenAI-Steuerverbindung](https://developers.openai.com/api/docs/guides/voice-server-controls). Die KI soll sich vorstellen, die Transkription erklären und um Taste **1** bitten. Erst nach diesem Tastensignal übermittelt der Server das Anliegen. Die Taste ist weder ein Identitätsnachweis noch eine fachliche Freigabe. Der Telefonassistent erhält keinen Zugriff auf die übrigen Tools des Bots.
+The [Live adapter](../../mcp-servers/voice-calls/src/live.ts) controls the call over an [OpenAI sideband connection](https://developers.openai.com/api/docs/guides/voice-server-controls). The assistant is instructed to identify itself as AI, explain transcription and ask the recipient to press **1**. Only then does the server send the question. A keypress proves neither identity nor approval. The assistant has no access to the bot's other tools.
 
-Ein typischer Verlauf ist `dialing` → `ringing` → `answered` → `speaking` → `completed`. Auch bei `completed` kann eine Antwort fehlen. Bei `unanswered`, `cancelled`, `timed_out`, `failed` oder `unconfirmed` prüft der Bot den Vorgang im Chat. Bei ungewissem Ausgang prüfe zusätzlich den Telefonanbieter. Es gibt keine Warteschlange und keine automatische Wiederwahl.
+A typical call goes through `dialing` → `ringing` → `answered` → `speaking` → `completed`. For `unanswered`, `cancelled`, `timed_out`, `failed` or `unconfirmed`, follow up in chat. If the outcome is uncertain, check with your phone provider too. The server has no queue or automatic redial.
 
-Prüfe bei `completed`, ob `caller_transcript` eine verständliche Antwort auf die gestellte Frage enthält. Übernimm sie in den ursprünglichen Chat. Bestätige sensible Entscheidungen dort separat.
+Even a `completed` call can lack a reply. Check whether `caller_transcript` answers the question clearly. Return the answer to the original chat and confirm sensitive decisions separately there.
 
-## Wenn etwas schiefgeht
+## Troubleshooting
 
-| Beobachtung | Nächster Schritt |
+| Symptom | Next step |
 | --- | --- |
-| Der Bot sieht keine Tools | Prüfe Host, Pfad zu Node, Build und Freigabe am Bot. Starte für stdio direkt Node ohne vorgeschaltete npm-Ausgabe. |
-| HTTP meldet 401 oder 403 | Prüfe den Bearer-Token und die Zieladresse. Anfragen mit Browser-Origin sind gesperrt. |
-| `recipient_denied` | Wähle einen im Tool angebotenen und vom Nutzer erlaubten Alias. Prüfe bei HTTP die Kontaktliste des Zugangs. |
-| `quiet_hours`, `busy`, `hour_limit` oder `day_limit` | Teile die offene Frage im Chat mit. Prüfe Zeitzone, aktive Anrufe und gemeinsame Limits. |
-| `request_id_conflict` | Vergleiche die Argumente mit dem ursprünglichen Auftrag. Kläre zuerst den bisherigen Ausgang, bevor du einen neuen Anruf beauftragst. |
-| `not_found` oder fehlende Antwort | Prüfe Zugang, Prozess und Aufbewahrung. Nur der ausführende Prozess kann den Antworttext liefern. |
-| `unconfirmed`, `state_unavailable` oder Verbindungsabbruch | Prüfe den Verlauf und gegebenenfalls den Status beim Anbieter. Vermeide einen zweiten Anruf. Kontrolliere die Schreibrechte für das Datenverzeichnis. |
+| The bot sees no tools | Check the host, Node path, build and bot permissions. Launch Node directly for stdio to avoid extra npm output. |
+| HTTP 401 or 403 | Check the bearer token and endpoint. Browser-origin requests are blocked. |
+| `recipient_denied` | Use an alias offered by the tool and authorized by the user. For HTTP, check the client's contact list. |
+| `quiet_hours`, `busy`, `hour_limit` or `day_limit` | Send the question in chat. Check the time zone, active calls and shared limits. |
+| `request_id_conflict` | Compare the arguments with the original request. Establish its outcome before requesting another call. |
+| `not_found` or missing reply | Check the credential, process and retention period. Only the process that placed the call can return the reply text. |
+| `unconfirmed`, `state_unavailable` or lost connection | Check the history and provider status before attempting another call. Verify write access to the state directory. |
 
-[Konfiguration](konfiguration.md) · [Technik](technik.md) · [Übersicht](../README.md)
+[Configuration](configuration.md) · [Architecture](architecture.md) · [Documentation](../README.md)

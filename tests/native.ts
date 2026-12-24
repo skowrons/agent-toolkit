@@ -152,5 +152,5 @@ export async function waitForAnswer(r: Runtime, sessionId: string, count: number
     })
     if (JSON.stringify(page).includes('Orca-fixture-answer-' + count) && !page.working) return page
   }
-  throw new Error('Testantwort fehlt für Schritt ' + count)
+  throw new Error('Missing test response for step ' + count)
 }

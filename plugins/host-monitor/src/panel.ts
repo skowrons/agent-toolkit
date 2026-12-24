@@ -50,7 +50,7 @@ function message(text = '') {
 function amount(bytes: number) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
   const i = Math.min(units.length - 1, Math.max(0, Math.floor(Math.log10(bytes || 1) / 3)))
-  return (bytes / 1000 ** i).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ' + units[i]
+  return (bytes / 1000 ** i).toLocaleString('en-GB', { maximumFractionDigits: 1 }) + ' ' + units[i]
 }
 function capacity(c: Capacity) {
   return amount(c.used) + ' / ' + amount(c.total)
@@ -65,7 +65,7 @@ function ordered() {
 
 function graph(points: Point[], key: Metric, name: string) {
   const chart = el('div', 'graph')
-  chart.title = labels[key] + ' · letzte 5 Minuten · 0–100 %'
+  chart.title = labels[key] + ' · Last 5 minutes · 0–100%'
   const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   line.setAttribute('viewBox', '0 0 64 20')
   line.setAttribute('aria-hidden', 'true')
@@ -100,20 +100,24 @@ function meter(key: Metric, name: string, n: number | null, points: Point[], c?:
   const caption = el('div', 'caption')
   const title = el('strong', 'clip', name)
   title.title = name
-  const value = n === null ? '–' : n + ' %'
+  const value = n === null ? '–' : n + '%'
   caption.append(title, el('span', 'size', c ? capacity(c) : ''), el('b', '', value))
   box.append(caption, track)
   if (points.length) box.append(graph(points, key, name))
-  box.title = name + ' · ' + value + (c ? ' · ' + amount(c.total - c.used) + ' frei' : '')
+  box.title = name + ' · ' + value + (c ? ' · ' + amount(c.total - c.used) + ' free' : '')
   return box
 }
 
 function processes(row: Row, s: Sample) {
   const section = el('section', 'tasks')
-  const toggle = button('tasks-toggle', row.tab ? '▾  Top 5 Prozesse' : '▸  Top 5 Prozesse', () => {
-    row.tab = row.tab ? undefined : 'cpu'
-    render()
-  })
+  const toggle = button(
+    'tasks-toggle',
+    row.tab ? '▾  Top 5 processes' : '▸  Top 5 processes',
+    () => {
+      row.tab = row.tab ? undefined : 'cpu'
+      render()
+    }
+  )
   toggle.setAttribute('aria-expanded', String(!!row.tab))
   section.append(toggle)
   if (!row.tab) return section
@@ -139,7 +143,7 @@ function processes(row: Row, s: Sample) {
         'strong',
         '',
         by === 'cpu'
-          ? task.cpu.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %'
+          ? task.cpu.toLocaleString('en-GB', { maximumFractionDigits: 1 }) + '%'
           : amount(task.rss)
       )
     )
@@ -163,16 +167,20 @@ function card(host: Host, row: Row) {
   head.title = host.name
   const name = el('strong', 'clip', host.name)
   const dot = el('span', 'dot ' + (s ? 'online' : ''))
-  dot.setAttribute('aria-label', s ? 'Online' : s === null ? 'Offline' : 'Lädt')
+  dot.setAttribute('aria-label', s ? 'Online' : s === null ? 'Offline' : 'Loading')
   head.append(dot, name)
-  if (host.id === 'local') head.append(el('span', 'tag', 'Lokal'))
-  if (isActive) head.append(el('span', 'tag current', 'Aktiv'))
+  if (host.id === 'local') head.append(el('span', 'tag', 'Local'))
+  if (isActive) head.append(el('span', 'tag current', 'Active'))
   head.append(el('span', 'arrow', expanded ? '⌃' : '⌄'))
   root.append(head)
   if (!s) {
-    const last = row.last ? ' · Zuletzt ' + new Date(row.last).toLocaleTimeString('de-DE') : ''
+    const last = row.last ? ' · Last seen ' + new Date(row.last).toLocaleTimeString('en-GB') : ''
     root.append(
-      el('p', '', s === null ? 'Offline oder Messung fehlgeschlagen' + last : 'Messung läuft …')
+      el(
+        'p',
+        '',
+        s === null ? 'Offline or unable to collect metrics' + last : 'Collecting metrics…'
+      )
     )
     return root
   }
@@ -210,17 +218,14 @@ function render() {
     Array.from(main.querySelectorAll('button'))
       .find((b) => b.dataset.key === focus)
       ?.focus({ preventScroll: true })
-  if (!visible.length)
-    main.append(
-      el('p', 'empty', 'Alle Hosts ausgeblendet. In den Einstellungen wieder einblenden.')
-    )
+  if (!visible.length) main.append(el('p', 'empty', 'All hosts are hidden. Show them in Settings.'))
   const times = visible.map((h) => rows.get(h.id)?.sample?.at ?? 0)
   const at = Math.max(0, ...times)
   footer.textContent = at
-    ? 'Stand ' + new Date(at).toLocaleTimeString('de-DE') + ' · Verlauf 5 Min.'
+    ? 'Updated ' + new Date(at).toLocaleTimeString('en-GB') + ' · Last 5 min'
     : pending.size
-      ? 'Aktualisiere …'
-      : 'Keine aktuellen Messwerte'
+      ? 'Refreshing…'
+      : 'No recent readings'
   refresh.disabled = loading || pending.size > 0
 }
 
@@ -234,7 +239,7 @@ async function save(next: Preferences) {
     render()
     return true
   } catch {
-    message('Einstellungen konnten nicht gespeichert werden.')
+    message('Could not save settings.')
     return false
   } finally {
     saving = false
@@ -260,8 +265,8 @@ function edit(open: boolean) {
     const down = button('', '↓', () => {
       if (line.nextElementSibling) order.insertBefore(line.nextElementSibling, line)
     })
-    up.setAttribute('aria-label', h.name + ' nach oben')
-    down.setAttribute('aria-label', h.name + ' nach unten')
+    up.setAttribute('aria-label', 'Move ' + h.name + ' up')
+    down.setAttribute('aria-label', 'Move ' + h.name + ' down')
     line.append(label, up, down)
     order.append(line)
   }
@@ -277,7 +282,7 @@ function edit(open: boolean) {
       input.required = true
       input.name = key + i
       input.value = String(n)
-      input.setAttribute('aria-label', labels[key] + (i ? ' kritisch' : ' Warnung'))
+      input.setAttribute('aria-label', labels[key] + (i ? ' critical' : ' warning'))
       grid.append(input)
     })
   }
@@ -299,7 +304,7 @@ form.onsubmit = async (e) => {
     hidden: all.filter((x) => !x.checked).map((x) => x.value)
   }
   if (!validPreferences(next)) {
-    message('Die Warnschwelle muss unter der kritischen Schwelle liegen.')
+    message('The warning threshold must be lower than the critical threshold.')
     return
   }
   if (await save(next)) {
@@ -353,7 +358,7 @@ async function tick() {
       if (!prefs.hidden.includes(h.id)) void measure(h.id)
     }
   } catch {
-    message('Host-Liste nicht erreichbar. Erneuter Versuch in 5 Sekunden.')
+    message('Cannot load hosts. Retrying in 5 seconds.')
   } finally {
     loading = false
     if (loaded) render()

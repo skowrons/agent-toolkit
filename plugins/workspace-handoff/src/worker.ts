@@ -22,7 +22,7 @@ export async function attempt<T>(work: () => Promise<T>): Promise<Result<T>> {
   } catch (e) {
     // CLI transport errors can include the connection URI. Neither tokens nor raw
     // transcripts belong in the render tree, notifications, or worker logs.
-    const msg = e instanceof Error ? e.message : 'Unbekannter Fehler'
+    const msg = e instanceof Error ? e.message : 'Unknown error'
     return {
       ok: false,
       error: msg.replace(/\b(?:https?|wss?|orca):\/\/[^\s]+/gi, '[Host]').slice(0, 800)
@@ -37,7 +37,7 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
   let current: { ticket: string; job: Job } | undefined
   const running = () => current?.job.state === 'running'
   const guard = () => {
-    if (running()) throw new Error('Eine Übergabe läuft bereits.')
+    if (running()) throw new Error('A handoff is already in progress.')
   }
   const history = new History(orca.storage)
   const checking = new Set<Task>()
@@ -54,13 +54,9 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
         .call('statusBar.update', {
           id: 'reminders',
           visible: pending + notices > 0,
-          text: ready
-            ? ready + ' bereit'
-            : pending
-              ? pending + ' vorgemerkt'
-              : notices + ' gemeldet',
+          text: ready ? ready + ' ready' : pending ? pending + ' pending' : notices + ' notified',
           tone: ready ? 'success' : 'neutral',
-          tooltip: 'Workspace Handoff · ' + pending + ' vorgemerkt · ' + ready + ' bereit'
+          tooltip: 'Workspace Handoff · ' + pending + ' pending · ' + ready + ' ready'
         })
         .catch(() => {})
       if (pending && !timer) timer = setInterval(() => refresh(false), 20000)
@@ -83,11 +79,11 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
           publish()
           if (notify && !disposed)
             await orca.host.call('notifications.show', {
-              title: 'Übergabe bereit zur Prüfung',
+              title: 'Handoff ready for review',
               body: t.project + ' · ' + latest(t).host + ' → ' + t.watch!.host
             })
         } catch {
-          orca.log('Vormerkung konnte nicht aktualisiert oder gemeldet werden.')
+          orca.log('Could not update or send the reminder.')
         } finally {
           checking.delete(t)
         }
@@ -101,7 +97,7 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
       publish()
       refresh(false)
     })
-    .catch(() => orca.log('Übergabeverlauf konnte nicht geladen werden.'))
+    .catch(() => orca.log('Could not load handoff history.'))
   orca.panels.handle('handoff.history', () =>
     attempt(async () => {
       await history.load()
@@ -179,18 +175,18 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
       if (current && current.ticket === ticket) return current.job
       guard()
       if (!pending || ticket !== pending.plan.ticket)
-        throw new Error('Vorschau fehlt. Bitte die Übergabe erneut prüfen.')
+        throw new Error('Missing preview. Review the handoff again.')
       const selected = pending
       pending = undefined
       const entry: { ticket: string; job: Job } = {
         ticket,
-        job: { state: 'running', progress: { message: 'Übergabe starten', value: 0 } }
+        job: { state: 'running', progress: { message: 'Starting handoff', value: 0 } }
       }
       current = entry
       void attempt(async () => {
         if ((await reviewWarning(getFleet(), history.list(), selected)) !== selected.plan.warning)
           throw new Error(
-            'Der Vergleich mit der früheren Kopie hat sich geändert. Bitte erneut prüfen.'
+            'The comparison with the previous copy has changed. Review the handoff again.'
           )
         const receipt = await transfer(selected, prompt, (progress) => {
           entry.job = { state: 'running', progress }
@@ -208,10 +204,10 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
         entry.job = { state: 'done', result }
         void orca.host
           .call('notifications.show', {
-            title: result.ok ? 'Workspace übergeben' : 'Übergabe prüfen',
+            title: result.ok ? 'Workspace transferred' : 'Review handoff',
             body: result.ok
               ? result.value.name + ' · ' + result.value.host
-              : 'Details im Handoff-Panel.'
+              : 'See the Handoff panel for details.'
           })
           .catch(() => {})
       })
@@ -221,7 +217,7 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
   orca.panels.handle('handoff.status', ({ ticket }) =>
     attempt<Job>(async () => {
       if (!current || current.ticket !== ticket)
-        throw new Error('Keine laufende Übergabe gefunden. Ziel vor dem nächsten Versuch prüfen.')
+        throw new Error('No active handoff found. Check the destination before retrying.')
       const entry = current
       if (entry.job.state === 'running') await delay(850)
       return entry.job
@@ -231,7 +227,7 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
     attempt(async () => {
       const done = current?.job
       if (done?.state !== 'done' || !done.result.ok || done.result.value.session !== session)
-        throw new Error('Ziel bitte direkt in der Orca-Seitenleiste öffnen.')
+        throw new Error('Open the destination directly in the Orca sidebar.')
       return openWorkspace(done.result.value)
     })
   )
@@ -255,9 +251,7 @@ export function register(orca: OrcaWorkerApi, getFleet: () => Fleet) {
       select: true
     })
     if (!result.ok)
-      throw new Error(
-        'Orca kann noch kein Fenster öffnen. Bitte den Workspace über die Seitenleiste auswählen.'
-      )
+      throw new Error('Orca cannot open a window yet. Select the workspace in the sidebar.')
     return true
   }
   return () => {

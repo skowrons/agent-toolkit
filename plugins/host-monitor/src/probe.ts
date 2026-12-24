@@ -146,7 +146,7 @@ export function parse(lines: string[]): Reading {
     }
   }
   data.processes = [...tasks.values()]
-  if (data.cpu === null && !data.ram && !data.disks.length) throw Error('Keine Messdaten')
+  if (data.cpu === null && !data.ram && !data.disks.length) throw Error('No metrics available')
   return data
 }
 export async function localReading() {

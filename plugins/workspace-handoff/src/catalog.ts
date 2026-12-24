@@ -47,7 +47,7 @@ export async function targets(r: Runtime): Promise<Option[]> {
 export function layout(wt: Workspace, paths: string[]) {
   const members = wt.taskFolderMembers
   if (members?.some((m) => m.kind !== 'git'))
-    throw new Error('Das Task Folder enthält Mitglieder ohne Git-Checkout.')
+    throw new Error('Some members of this task folder have no Git checkout.')
   return normalizeMembers(members?.length ? members.map((m) => m.relativePath) : paths)
 }
 

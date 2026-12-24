@@ -9,7 +9,7 @@ import { configSchema } from '../src/config.ts'
 const settings = {
   model: 'gpt-live-1.1',
   voice: 'marin',
-  language: 'Deutsch',
+  language: 'English',
   apiKeyEnv: 'TEST_KEY',
   apiKey: 'fake',
   trunk: {

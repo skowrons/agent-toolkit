@@ -1,49 +1,56 @@
-# Orca Plugins, MCP-Server und Skills
+# Agent Toolkit
 
-Hier findest du zwei Plugins für die Seitenleiste von Orca Desktop, einen eigenständigen MCP-Server für Rückrufe und einen Skill für die Koordination mehrerer Agenten. Du kannst jede Komponente einzeln nutzen.
+Orca plugins, an independent MCP server and a skill for coordinating agents. Install only the components you need.
 
-**[Installation und Freigabe](docs/README.md)** · [Gemeinsamer Runtime-Client](docs/runtime-client.md) · [Doku pflegen](AGENTS.md)
+**[Installation and permissions](docs/README.md)** · [Shared runtime client](docs/runtime-client.md) · [Contributing](AGENTS.md)
 
-| Komponente | Wofür? | Dokumentation |
+| Component | What it does | Documentation |
 | --- | --- | --- |
-| [Host Monitor](plugins/host-monitor/README.md) | CPU, RAM, Laufwerke und Prozesse lokal und auf gekoppelten Hosts beobachten | [Anleitung](docs/host-monitor/user-guide.md) · [Konfiguration](docs/host-monitor/konfiguration.md) · [Technik](docs/host-monitor/technik.md) |
-| [Workspace Handoff](plugins/workspace-handoff/README.md) | Einen Codex-Chat samt Git-Arbeitsstand übertragen, die Rückgabe vormerken und beide Stände vergleichen | [Anleitung](docs/workspace-handoff/user-guide.md) · [Konfiguration](docs/workspace-handoff/konfiguration.md) · [Technik](docs/workspace-handoff/technik.md) |
-| [Voice Calls MCP](mcp-servers/voice-calls/README.md) | Rückfragen per GPT-Live und SIP stellen, getrennte Bot-Zugänge und gemeinsame Anruflimits nutzen | [Anleitung](docs/voice-calls/user-guide.md) · [Konfiguration](docs/voice-calls/konfiguration.md) · [Technik](docs/voice-calls/technik.md) |
-| [Front Desk](skills/front-desk/SKILL.md) | Offene Entscheidungen bündeln und vereinbarte Rückrufregeln anwenden | [Anleitung](docs/front-desk/user-guide.md) · [Konfiguration](docs/front-desk/konfiguration.md) · [Technik](docs/front-desk/technik.md) |
+| [Host Monitor](plugins/host-monitor/README.md) | Track CPU, memory, disks and processes on your computer and paired Orca hosts. | [User guide](docs/host-monitor/user-guide.md) · [Configuration](docs/host-monitor/configuration.md) · [Architecture](docs/host-monitor/architecture.md) |
+| [Workspace Handoff](plugins/workspace-handoff/README.md) | Transfer a Codex chat and Git changes between hosts, set a return reminder and compare both copies. | [User guide](docs/workspace-handoff/user-guide.md) · [Configuration](docs/workspace-handoff/configuration.md) · [Architecture](docs/workspace-handoff/architecture.md) |
+| [Voice Calls MCP](mcp-servers/voice-calls/README.md) | Let bots ask questions by phone using GPT-Live and SIP, with separate access and shared call limits. | [User guide](docs/voice-calls/user-guide.md) · [Configuration](docs/voice-calls/configuration.md) · [Architecture](docs/voice-calls/architecture.md) |
+| [Front Desk](skills/front-desk/SKILL.md) | Collect decisions that need your input and apply your callback rules. | [User guide](docs/front-desk/user-guide.md) · [Configuration](docs/front-desk/configuration.md) · [Architecture](docs/front-desk/architecture.md) |
 
-## Rückrufe ausprobieren
+## Try a callback
 
-Starte mit der [Simulation ohne Zugangsdaten](docs/voice-calls/user-guide.md) und gib einem Bot den [Front-Desk-Skill](docs/front-desk/user-guide.md). Du bestimmst im Bot, welches Ereignis ihn startet und bei welchen Fragen er anrufen darf. Voice Calls prüft erlaubte Kontakte, Ruhezeiten und Limits. Erst im ausdrücklich gewählten Live-Modus kann ein Anruf ausgelöst werden.
+Start with the [keyless simulation](docs/voice-calls/user-guide.md) and give a bot the [Front Desk skill](docs/front-desk/user-guide.md). Choose which events wake the bot and which questions warrant a call. Voice Calls checks the contact list, quiet hours and call limits. Only live mode places real calls.
 
-## Entwicklung
+## Development
 
-Verwende Node.js 24, npm 11 und Git. Für die Plugins und die Gesamtprüfung brauchst du zusätzlich Orca Desktop ab 1.4.312 mit der CLI `orca`.
+Use Node.js 24, npm 11 and Git. The plugins and the full check also require Orca Desktop 1.4.312 or later with the `orca` CLI.
 
 ```sh
 npm ci
 npm run check
 ```
 
-`npm run check` erzeugt die lokalen Orca-Typen, prüft TypeScript, baut Plugins und MCP-Server, führt die [Tests](tests) aus und lässt Orca Panels und Pakete prüfen. Die installierbaren Verzeichnisse sind `dist/host-monitor` und `dist/workspace-handoff`. Der Server liegt unter `mcp-servers/voice-calls/build/`. Für reine Dokuänderungen genügt `node --test tests/docs.test.ts` zur Prüfung der Struktur und der lokalen Linkziele.
+The full check generates local Orca types, checks TypeScript, builds the plugins and MCP server, runs the [tests](tests) and validates the panels and packages in Orca. Installable plugins appear in `dist/host-monitor` and `dist/workspace-handoff`. The server builds to `mcp-servers/voice-calls/build/`.
 
-Einzelne Bereiche prüfst du mit `npm run check:plugins`, `npm run check:mcp` und `npm run check:skills`. Die letzten beiden Befehle laufen ohne Orca. Die [CI](.github/workflows/check.yml) wählt die betroffenen Bereiche aus und prüft die Dokumentation auch bei reinen Textänderungen.
+| Command | Scope |
+| --- | --- |
+| `node --test tests/docs.test.ts` | Documentation structure and local links. Enough for documentation-only changes. |
+| `npm run check:plugins` | Orca types, plugin builds and unit tests |
+| `npm run check:mcp` | MCP type checks, builds and tests without Orca |
+| `npm run check:skills` | Skill metadata without Orca |
 
-## Integrationstests
+[CI](.github/workflows/check.yml) selects affected components and checks documentation even for text-only changes.
+
+## Integration tests
 
 ```sh
 npm run test:e2e
 ```
 
-Für die Integrationstests brauchst du `codex` und Google Chrome. Alternativ kannst du `ORCA_TEST_BROWSER` auf den absoluten Pfad einer Chromium-Binärdatei setzen. Bei einer Orca-Installation außerhalb der Standardpfade verweist `ORCA_CLI_COMMAND` auf die CLI unter `resources/bin/`.
+Install `codex` and Google Chrome, or set `ORCA_TEST_BROWSER` to the absolute path of a Chromium executable. For a nonstandard Orca installation, set `ORCA_CLI_COMMAND` to the CLI under `resources/bin/`.
 
-Die Testdateien laufen nacheinander, weil jedes isolierte Orca-Profil temporären Speicher für eine eigene Runtime benötigt. Der Host Monitor wird mit einem gekoppelten Loopback-Server und in zwei Panelbreiten mit einer simulierten Orca-Bridge geprüft. Die Handoff-Tests legen eigene temporäre Home-Verzeichnisse, Git-Repositories, zwei Loopback-Server pro Test und ein isoliertes Pairing an. Codex nutzt einen lokalen HTTP-Testserver mit festen Antworten. Die Tests prüfen auch den Inhalt der nächsten Modellanfrage. Ein produktives Modell, persönliche Logins und echte Repos werden dazu nicht benötigt.
+The tests run sequentially because each isolated Orca profile needs temporary space for its runtime. Host Monitor uses a paired loopback server and a simulated Orca bridge at two panel widths. Handoff tests create disposable home directories, Git repositories, two loopback servers and an isolated pairing per test. Codex talks to a local HTTP stub with fixed responses. The tests inspect the next model request without using a production model, personal accounts or real projects.
 
-Bei Änderungen am Runtime-Client immer die Integrationstests ausführen. Er greift auf interne, versionsabhängige Module der installierten Orca-App zu. Der Worker hängt zur Laufzeit nur von Orca und eingebauten Node-Modulen ab.
+Always run the integration tests after changing the runtime client. It accesses version-specific modules inside the installed Orca app. The plugin workers need only Orca and built-in Node modules at runtime.
 
-## Weitere Komponenten
+## Adding components
 
-`plugins/*`, `mcp-servers/*` und `packages/*` sind npm-Workspaces mit eigenen Versionen. Mit `npm pack --workspace=mcp-servers/voice-calls` erstellst du ein eigenständig installierbares Archiv. Skills liegen unter `skills/<name>/SKILL.md` und tragen ihre Version in `metadata.version`. Private Konfiguration, Rufnummern und Zugangsdaten gehören außerhalb des Repos.
+`plugins/*`, `mcp-servers/*` and `packages/*` are independently versioned npm workspaces. Run `npm pack --workspace=mcp-servers/voice-calls` to create a standalone npm archive. Skills live in `skills/<name>/SKILL.md` and declare their version in `metadata.version`. Keep private configuration, phone numbers and credentials outside the repository.
 
-Jedes Plugin besitzt sein eigenes Manifest und eigene npm-Skripte. Für eine neue Erweiterung mit Worker und Panel kann [Workspace Handoff](plugins/workspace-handoff/package.json) als Vorlage dienen. [Das Build-Skript](scripts/build.mjs) bündelt `src/worker.ts` nach `build/worker.mjs` und kopiert das Manifest, die Paket-README und die benötigten Paneldateien ins Ausgabeverzeichnis. Berücksichtige weitere Paneldateien beim Packaging und lege die drei [Dokuseiten pro Plugin](AGENTS.md) an.
+Each plugin has a manifest and npm scripts. Use [Workspace Handoff](plugins/workspace-handoff/package.json) as a starting point for a worker and panel. [The build script](scripts/build.mjs) bundles `src/worker.ts` into `build/worker.mjs` and copies the manifest, README and panel files. Include any extra panel assets in the package and write the [three documentation pages](AGENTS.md).
 
-`npm run format` formatiert den Quellcode. Generierte Orca-Typen, Worker-Bundles und fertige Pakete bleiben außerhalb von Git.
+`npm run format` formats the source. Generated Orca types, worker bundles and packaged builds stay out of Git.

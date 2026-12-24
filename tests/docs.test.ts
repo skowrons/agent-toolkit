@@ -18,7 +18,7 @@ test('both indexes link to guides, configuration and technical docs for plugins,
     )
   ]
   for (const id of components) {
-    for (const page of ['user-guide', 'konfiguration', 'technik']) {
+    for (const page of ['user-guide', 'configuration', 'architecture']) {
       const file = `${id}/${page}.md`
       assert.ok(read('docs/' + file).trim(), `Empty documentation: docs/${file}`)
       assert.ok(index.includes(`](${file})`), `Missing link in docs/README.md: ${file}`)
@@ -29,7 +29,7 @@ test('both indexes link to guides, configuration and technical docs for plugins,
 
 test('documentation links into this repository point to existing files or directories', () => {
   // Packaged READMEs link to GitHub because dist does not include docs/.
-  const published = 'https://github.com/skowrons/orca-plugins/blob/master/'
+  const published = 'https://github.com/skowrons/agent-toolkit/blob/master/'
   const files = globSync(
     [
       'README.md',

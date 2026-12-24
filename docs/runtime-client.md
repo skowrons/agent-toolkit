@@ -1,38 +1,38 @@
-# Wie die Plugins Orca-Hosts erreichen
+# How plugins connect to Orca hosts
 
-[Dokumentation](README.md) · [Host Monitor](host-monitor/technik.md) · [Workspace Handoff](workspace-handoff/technik.md)
+[Documentation](README.md) · [Host Monitor](host-monitor/architecture.md) · [Workspace Handoff](workspace-handoff/architecture.md)
 
-Beide Worker verwenden [`@skowrons/orca-runtime-client`](../packages/orca-runtime-client/src/index.ts). Der Client kapselt die Verbindung zur installierten Orca-Runtime. Die Plugins bestimmen selbst, welche Methoden sie aufrufen und wie sie die Antworten prüfen.
+Both workers use [`@skowrons/orca-runtime-client`](../packages/orca-runtime-client/src/index.ts). This package connects to the installed Orca runtime. Each plugin chooses the methods to call and validates the results.
 
 ```mermaid
 flowchart LR
     M[Host Monitor] --> F[orcaFleet]
     H[Workspace Handoff] --> F
-    F --> P[Orca-Profil und Kopplungen]
+    F --> P[Orca profile and pairings]
     F --> C[RuntimeClient]
-    C --> L[Lokale Runtime]
-    C --> R[Gekoppelte Runtime]
-    F -->|Native Chat-Methoden| S[Orca-Socket mit Chat-Fähigkeiten]
+    C --> L[Local runtime]
+    C --> R[Paired runtime]
+    F -->|Native chat methods| S[Orca socket with chat capabilities]
     S --> R
 ```
 
-## Verbindungsaufbau
+## Connection sequence
 
-1. **Installation finden.** Beim ersten Zugriff erzeugt der Worker eine `Fleet`. `runtimeRoot()` sucht in Orcas Ressourcen, unter anderem relativ zur ausführbaren Datei und zu einem vorhandenen absoluten `ORCA_CLI_COMMAND`. Gesucht wird `app.asar.unpacked/out/cli/runtime/client.js`. Der Client lädt die dazugehörigen Module der installierten App.
-2. **Hosts auflisten.** `hosts()` liefert zuerst `local`, dann die im Desktop-Profil gespeicherten Umgebungen mit ID und Anzeigename. Die Liste sagt noch nichts über die aktuelle Erreichbarkeit aus. Tests können ein eigenes Profil an `orcaFleet(profile)` übergeben.
-3. **Ziel auflösen.** `connect(id)` prüft die ID erneut gegen die Liste. Explizite `null`-Argumente beim Erzeugen des `RuntimeClient` verhindern, dass `ORCA_PAIRING_CODE` oder `ORCA_ENVIRONMENT` aus der Shell lokale Aufrufe umleiten.
-4. **Anfrage senden.** `Runtime.call()` delegiert lokale und gewöhnliche entfernte Anfragen an den Orca-Client. Für entfernte Methoden unter `agentSession.`, `aiVault.` und `session.tabs.` meldet der Adapter über die aufgelöste Verbindung zusätzliche Chat-Fähigkeiten an. Beide Wege verwenden ein Zeitlimit von 45 Sekunden pro Runtime-Aufruf.
+1. **Find the installation.** The worker creates a `Fleet` on first use. `runtimeRoot()` searches Orca's resources, including locations relative to the executable and an existing absolute `ORCA_CLI_COMMAND`. It looks for `app.asar.unpacked/out/cli/runtime/client.js` and loads the corresponding modules from the installed app.
+2. **List hosts.** `hosts()` returns `local` first, followed by environments saved in the desktop profile with their IDs and display names. A saved host can be offline. Tests can pass an isolated profile to `orcaFleet(profile)`.
+3. **Resolve the destination.** `connect(id)` checks the ID against the list again. Explicit `null` arguments when constructing `RuntimeClient` prevent shell variables such as `ORCA_PAIRING_CODE` and `ORCA_ENVIRONMENT` from redirecting local calls.
+4. **Send a request.** `Runtime.call()` delegates local and ordinary remote requests to Orca's client. For remote `agentSession.`, `aiVault.` and `session.tabs.` methods, the adapter advertises additional chat capabilities over the resolved connection. Both paths use a 45-second timeout per runtime call.
 
-## Entscheidungen und Folgen
+## Design trade-offs
 
-| Entscheidung | Nutzen | Grenze |
+| Choice | Benefit | Limitation |
 | --- | --- | --- |
-| Vorhandene Kopplungen und Orcas Transport verwenden | Orca verwaltet die Verbindung und ihre Zugangsdaten. Auf dem Ziel entfällt ein zusätzlicher Plugin-Dienst. | Nur im Profil bekannte Orca-Hosts stehen zur Wahl. |
-| Interne Module an einer Stelle laden | Beide Plugins teilen die Auflösung von Installation und Profil. Das [Build-Skript](../scripts/build.mjs) bündelt den Adapter mit dem Worker. | Pfade, RPC-Formate und Fähigkeiten hängen von der installierten Orca-Version ab. Ein erfolgreicher Typecheck belegt keine Laufzeitkompatibilität. |
-| Zusätzliche Fähigkeiten nur für entfernte Chat-Methoden anmelden | Die normale CLI-Verbindung kündigt die für native Sitzungen benötigten Fähigkeiten nur bei bestimmten Agentenaufrufen an. Der gesonderte Aufruf ermöglicht die Wiederaufnahme des Chats. | Beide Runtimes müssen die benötigten Funktionen unterstützen. Handoff prüft das vor der Übergabe. |
+| Reuse Orca's pairings and transport | Orca manages connections and credentials. The destination needs no additional plugin service. | You can only select hosts known to the profile. |
+| Load internal modules in one place | Both plugins share installation and profile resolution. [The build](../scripts/build.mjs) bundles the adapter into each worker. | Paths, RPC formats and capabilities vary across Orca versions. Type checking cannot establish runtime compatibility. |
+| Advertise extra capabilities for remote chat methods | The standard CLI connection advertises the capabilities needed to resume native sessions only on certain agent calls. The dedicated connection allows the chat to resume. | Both runtimes must support these features. Handoff checks support before transferring. |
 
-Die Manifeste deklarieren die Zugriffe auf die Plugin-API. Ein `trusted-worker` kann darüber hinaus Node-Module und den internen Client unter dem Benutzerkonto verwenden. Darum beschreiben die Konfigurationsseiten auch die tatsächlich ausgeführten Befehle und die betroffenen Daten.
+Manifests declare plugin API access. A `trusted-worker` can also use Node modules and the internal client under your user account. The configuration guides describe the commands each worker runs and the data it touches.
 
-## Nach Änderungen prüfen
+## Verify changes
 
-Führe im Repo-Stamm `npm run check` und bei Änderungen am Runtime-Client immer `npm run test:e2e` aus. Die [Testumgebung](../tests/fixture.ts) startet isolierte Profile und lokale Server. [Host Monitor](../tests/monitor.e2e.ts) prüft unter anderem die Freigabe des Terminals. [Handoff](../tests/roundtrip.e2e.ts) prüft den Chatverlauf über zwei Runtimes, der [Worker-Test](../tests/worker.e2e.ts) die gespeicherte Kopplung. Voraussetzungen stehen in der [Entwicklungsanleitung](../README.md#integrationstests).
+Run `npm run check` in the repository root and always run `npm run test:e2e` after changing the runtime client. The [fixture](../tests/fixture.ts) starts isolated profiles and local servers. [Host Monitor](../tests/monitor.e2e.ts) checks terminal cleanup, [Handoff](../tests/roundtrip.e2e.ts) checks chat history across runtimes and the [worker test](../tests/worker.e2e.ts) checks saved pairing. See [integration test prerequisites](../README.md#integration-tests).

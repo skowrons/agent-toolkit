@@ -1,4 +1,4 @@
 interface:
   display_name: "Front Desk"
-  short_description: "Rückfragen bündeln und vereinbarte Anrufe koordinieren"
-  default_prompt: "Nutze $front-desk, um offene Entscheidungen zu sammeln und meine Rückrufregeln zu prüfen."
+  short_description: "Group agent questions and coordinate requested callbacks"
+  default_prompt: "Use $front-desk to collect pending decisions and check my callback rules."

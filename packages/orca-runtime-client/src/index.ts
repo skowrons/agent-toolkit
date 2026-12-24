@@ -35,7 +35,7 @@ export function runtimeRoot(): string {
     const root = join(base, 'app.asar.unpacked/out')
     if (existsSync(join(root, 'cli/runtime/client.js'))) return root
   }
-  throw new Error('Orcas Runtime-Client fehlt. Bitte die Desktop-Installation prüfen.')
+  throw new Error('Orca runtime client missing. Check your desktop installation.')
 }
 
 const chatCapabilities = [
@@ -65,7 +65,7 @@ export function orcaFleet(profile?: string, root = runtimeRoot()): Fleet {
   async function hosts(): Promise<Host[]> {
     const saved: Host[] = await listEnvironments(data)
     return [
-      { id: 'local', name: process.platform === 'darwin' ? 'Dieser Mac' : 'Dieser Rechner' },
+      { id: 'local', name: process.platform === 'darwin' ? 'This Mac' : 'This computer' },
       ...saved.map(({ id, name }) => ({ id, name }))
     ]
   }
@@ -73,7 +73,7 @@ export function orcaFleet(profile?: string, root = runtimeRoot()): Fleet {
     hosts,
     async connect(id) {
       if (!(await hosts()).some((h) => h.id === id))
-        throw new Error('Host ist nicht mehr mit Orca verbunden.')
+        throw new Error('This host is no longer connected to Orca.')
       // Explicit nulls prevent a shell's ORCA_PAIRING_CODE or ORCA_ENVIRONMENT redirecting local calls.
       const client = new RuntimeClient(data, 45_000, null, id === 'local' ? null : id)
       const connection = client.isRemote ? await client.resolveRemote() : null

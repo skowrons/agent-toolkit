@@ -162,17 +162,17 @@ export async function resolvePlace(r: Runtime, p: Place) {
       !w.isBare &&
       (!p.instanceId || w.instanceId === p.instanceId)
   )
-  if (!wt) throw new Error('Workspace nicht mehr verfügbar. Bitte den Host und das Projekt prüfen.')
+  if (!wt) throw new Error('Workspace no longer available. Check the host and project.')
   return wt
 }
 async function inspect(fleet: Fleet, p: Place, prepared?: Prepared) {
-  if (!p.baseline) throw new Error('Keine Vergleichsdaten für diesen Workspace.')
+  if (!p.baseline) throw new Error('No comparison data for this workspace.')
   if (prepared && matches(p, prepared.input) && p.baseline.untracked === prepared.input.untracked)
     return digest(prepared.changes)
   const r = await fleet.connect(p.hostId)
   const [wt, repos] = await Promise.all([resolvePlace(r, p), catalog(r)])
   const project = repos.find((v) => v.id === p.repo)
-  if (!project) throw new Error('Projekt nicht mehr verfügbar.')
+  if (!project) throw new Error('Project no longer available.')
   const stage = new Stage(r, wt)
   const { untracked } = p.baseline
   return usingStages([stage], async () =>
@@ -183,7 +183,7 @@ async function inspect(fleet: Fleet, p: Place, prepared?: Prepared) {
 export async function compare(fleet: Fleet, t: Task, prepared?: Prepared): Promise<Comparison> {
   const current = latest(t)
   const previous = t.places.at(-2)
-  if (!previous) throw new Error('Noch keine Übergabe zum Vergleichen.')
+  if (!previous) throw new Error('No previous handoff to compare.')
   const [a, b] = await Promise.all([inspect(fleet, previous), inspect(fleet, current, prepared)])
   return {
     previous: previous.host + ' · ' + previous.name,
@@ -199,11 +199,11 @@ export async function reviewWarning(fleet: Fleet, tasks: Task[], p: Prepared) {
     const older = tasks.find((t) => t.places.some((place) => matches(place, p.input)))
     if (older)
       return (
-        'Du hast eine ältere Kopie gewählt. Zuletzt übergeben an ' +
+        'You selected an older copy. The last handoff went to ' +
         latest(older).host +
         ' · ' +
         latest(older).name +
-        '. Diese Übergabe beginnt einen eigenen Verlauf.'
+        '. This handoff starts a separate history.'
       )
   }
   if (!t || t.places.length < 2) return
@@ -212,19 +212,19 @@ export async function reviewWarning(fleet: Fleet, tasks: Task[], p: Prepared) {
     if (result.previousChanged)
       return (
         (result.currentChanged
-          ? 'Auf beiden Seiten wurde weitergearbeitet. '
-          : 'Die frühere Quelle hat sich geändert. ') +
-        'Änderungen in ' +
+          ? 'Work continued on both sides. '
+          : 'The previous source changed. ') +
+        'Changes in ' +
         result.previous +
-        ' werden nicht zusammengeführt. Prüfe beide Arbeitsstände.'
+        ' will remain separate. Check both workspaces.'
       )
   } catch {
-    return 'Vergleich mit der früheren Quelle nicht möglich. Prüfe beide Arbeitsstände vor der Übergabe.'
+    return 'Cannot compare with the previous source. Check both workspaces before handing off.'
   }
 }
 
 export async function reminder(fleet: Fleet, s: Reminder) {
-  if (!s || s.from === s.to) throw new Error('Zwei unterschiedliche Hosts auswählen.')
+  if (!s || s.from === s.to) throw new Error('Choose two different hosts.')
   const [hosts, source, target] = await Promise.all([
     fleet.hosts(),
     fleet.connect(s.from),
@@ -233,7 +233,8 @@ export async function reminder(fleet: Fleet, s: Reminder) {
   const [rows, projects] = await Promise.all([sources(source), catalog(target)])
   const row = rows.find((c) => c.chat.value === s.chat)
   const project = projects.find((p) => p.id === s.repo)
-  if (!row || !project) throw new Error('Chat oder Zielprojekt nicht gefunden. Bitte neu laden.')
+  if (!row || !project)
+    throw new Error('Chat or destination project not found. Reload and try again.')
   sameLayout(row.members, normalizeMembers(project.paths))
   const place = sourcePlace(row, s.from, hosts.find((h) => h.id === s.from)!.name)
   const watch = {
@@ -245,11 +246,9 @@ export async function reminder(fleet: Fleet, s: Reminder) {
   return (tasks: Task[]): Task => {
     const t = active(tasks, s)
     if (!t?.watch && tasks.filter((t) => t.watch).length >= maxWatches)
-      throw new Error('Es sind bereits acht Übergaben vorgemerkt.')
+      throw new Error('You already have eight handoff reminders.')
     if (!t && tasks.some((t) => t.places.some((p) => matches(p, s))))
-      throw new Error(
-        'Ältere Kopie gewählt. Bitte den letzten Workspace aus dem Verlauf verwenden.'
-      )
+      throw new Error('You selected an older copy. Use the latest workspace in the history.')
     return {
       ...(t ?? {
         id: randomUUID(),
@@ -303,7 +302,7 @@ export class History {
         !data.every(isTask) ||
         data.filter((t) => t.watch).length > maxWatches)
     )
-      throw new Error('Gespeicherter Übergabeverlauf ist ungültig.')
+      throw new Error('Invalid saved handoff history.')
     this.tasks = (data as Task[] | null) ?? []
     this.loaded = true
   }
@@ -315,7 +314,7 @@ export class History {
   }
   get(id: string) {
     const t = this.tasks.find((t) => t.id === id)
-    if (!t) throw new Error('Eintrag nicht mehr verfügbar. Bitte neu laden.')
+    if (!t) throw new Error('Entry no longer available. Reload and try again.')
     return t
   }
 

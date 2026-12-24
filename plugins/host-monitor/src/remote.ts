@@ -37,7 +37,7 @@ export class Remote {
       (t) => t.hostId === 'local' && t.path.startsWith('/') && !t.isBare && !t.isArchived
     )
     if (!tree) {
-      this.reason = 'Kein nativer Git-Workspace'
+      this.reason = 'No native Git workspace'
       return
     }
     if (this.closed) return
@@ -81,7 +81,7 @@ export class Remote {
   }
   async read(runtime: Runtime): Promise<Sample> {
     if (!this.closed && Date.now() >= this.retryAfter) {
-      this.reason = 'Messprozess nicht verfügbar'
+      this.reason = 'Monitoring process unavailable'
       try {
         const session = this.session ?? (await this.open(runtime))
         if (session) return await this.readFrame(session)
@@ -102,7 +102,7 @@ export class Remote {
       cpu: null,
       disks: [],
       processes: [],
-      note: this.reason + ' · nur RAM'
+      note: this.reason + ' · RAM only'
     }
   }
 }
