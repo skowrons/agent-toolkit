@@ -5,3 +5,10 @@ dist/
 build/
 *.log
 .env*
+voice.env
+**/voice-calls.local.json
+*.sqlite
+*.sqlite-*
+*.tgz
+**/voice-calls.json
+mcp-servers/voice-calls/config.local.json

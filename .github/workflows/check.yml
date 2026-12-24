@@ -1,0 +1,52 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select affected components
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=package.json
+          else
+            files=$(git diff --no-renames --name-only "$BASE" HEAD)
+          fi
+          check() {
+            if grep -Eq "^($2|package(-lock)?\.json$|\.github/workflows/)" <<< "$files"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          check plugins 'plugins/|packages/|tests/|scripts/build\.mjs|tsconfig\.json'
+          check mcp 'mcp-servers/|packages/|\.dockerignore$'
+          check skills 'skills/|scripts/check-skills\.mjs|mcp-servers/voice-calls/'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the guides and links when the plugin tests are skipped
+        if: steps.paths.outputs.plugins != 'true'
+        run: node --test tests/docs.test.ts
+      - name: Build plugins and run unit tests without Orca Desktop
+        if: steps.paths.outputs.plugins == 'true'
+        run: npm run build --workspace=plugins && npm run test:plugins
+      - name: Check MCP servers
+        if: steps.paths.outputs.mcp == 'true'
+        run: npm run check:mcp
+      - name: Validate skill metadata
+        if: steps.paths.outputs.skills == 'true'
+        run: npm run check:skills

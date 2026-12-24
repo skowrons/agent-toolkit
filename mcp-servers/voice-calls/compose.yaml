@@ -1,0 +1,22 @@
+services:
+  voice-calls:
+    build:
+      context: ../..
+      dockerfile: mcp-servers/voice-calls/Dockerfile
+    init: true
+    read_only: true
+    stop_grace_period: 35s
+    ports:
+      - "127.0.0.1:${VOICE_PORT:-8787}:8787"
+    volumes:
+      - type: bind
+        source: ${VOICE_CALLS_CONFIG:?Set VOICE_CALLS_CONFIG to the absolute path of your config}
+        target: /config/voice-calls.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - state:/state
+    env_file:
+      - ${VOICE_CALLS_ENV:?Set VOICE_CALLS_ENV to the absolute path of your environment file}
+volumes:
+  state:

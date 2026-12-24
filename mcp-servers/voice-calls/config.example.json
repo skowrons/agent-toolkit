@@ -1,0 +1,33 @@
+{
+  "mode": "simulate",
+  "contacts": { "owner": "+12025550123" },
+  "voice": {
+    "model": "gpt-live-1.1",
+    "voice": "marin",
+    "language": "Deutsch",
+    "apiKeyEnv": "OPENAI_API_KEY"
+  },
+  "sip": {
+    "providerUrl": "sips:sip.example.invalid:5061",
+    "callerNumber": "+12025550124",
+    "usernameEnv": "SIP_USERNAME",
+    "passwordEnv": "SIP_PASSWORD"
+  },
+  "limits": {
+    "timezone": "Europe/Berlin",
+    "quietHours": { "from": "20:00", "to": "08:00" },
+    "maxPerHour": 1,
+    "maxPer24h": 4,
+    "maxSeconds": 180,
+    "ringSeconds": 30,
+    "replyRetentionMinutes": 30,
+    "historyDays": 7
+  },
+  "http": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "clients": {
+      "desk": { "tokenEnv": "VOICE_DESK_TOKEN", "recipients": ["owner"] }
+    }
+  }
+}

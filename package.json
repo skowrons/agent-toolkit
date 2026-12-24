@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "plugins/*"
+    "plugins/*",
+    "mcp-servers/*"
   ],
   "engines": {
     "node": ">=24"
@@ -13,17 +14,22 @@
     "types": "npm run types --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
-    "test": "node --test tests/*.test.ts",
+    "test": "npm run test:plugins && npm run test --workspaces --if-present && npm run check:skills",
     "test:orca": "npm run test:orca --workspaces --if-present",
     "test:e2e": "npm run build && node --test --test-concurrency=1 tests/*.e2e.ts",
     "check": "npm run types && npm run typecheck && npm run build && npm test && npm run test:orca",
-    "format": "prettier --write \"packages/*/src/**/*.ts\" \"plugins/*/src/**/*.{ts,tsx}\" \"tests/**/*.ts\" \"scripts/*.mjs\""
+    "format": "prettier --write \"packages/*/src/**/*.ts\" \"plugins/*/src/**/*.{ts,tsx}\" \"tests/**/*.ts\" \"scripts/*.mjs\" \"mcp-servers/*/{src,tests}/**/*.ts\"",
+    "test:plugins": "node --test tests/*.test.ts",
+    "check:plugins": "npm run types && tsc -p tsconfig.json && npm run typecheck --workspace=plugins && npm run build --workspace=plugins && npm run test:plugins",
+    "check:skills": "node scripts/check-skills.mjs",
+    "check:mcp": "npm run check --workspace=mcp-servers"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
     "prettier": "^3.6.2",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "yaml": "^2.9.1"
   }
 }

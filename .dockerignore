@@ -1,0 +1,6 @@
+**
+!package.json
+!package-lock.json
+!mcp-servers/voice-calls/package.json
+!mcp-servers/voice-calls/tsconfig*.json
+!mcp-servers/voice-calls/src/*.ts

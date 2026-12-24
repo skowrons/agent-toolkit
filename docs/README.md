@@ -1,11 +1,18 @@
-# Orca-Plugins installieren und nutzen
+# Plugins, MCP-Server und Skills installieren und nutzen
 
 | Ich möchte … | Anleitung | Einstellungen und Grenzen | Umsetzung und Entscheidungen |
 | --- | --- | --- | --- |
 | die Auslastung meines Rechners oder Servers prüfen | [Host Monitor](host-monitor/user-guide.md) | [Hosts, Schwellwerte und Meldungen](host-monitor/konfiguration.md) | [Messverfahren und Lebensdauer](host-monitor/technik.md) |
 | einen Codex-Chat auf einem anderen Host fortsetzen | [Workspace Handoff](workspace-handoff/user-guide.md) | [Projekte, Dateien und Folgeauftrag](workspace-handoff/konfiguration.md) | [Git-Transfer, Chat und Verlauf](workspace-handoff/technik.md) |
+| eine Rückfrage telefonisch stellen | [Voice Calls MCP](voice-calls/user-guide.md) | [Zugänge, SIP und Limits](voice-calls/konfiguration.md) | [MCP, Gespräch und Speicherung](voice-calls/technik.md) |
+| offene Entscheidungen mehrerer Agenten bündeln | [Front Desk](front-desk/user-guide.md) | [Bot-Regeln und Zugriffe](front-desk/konfiguration.md) | [Auslöser, Werkzeuge und Grenzen](front-desk/technik.md) |
 
-## Installation
+## MCP-Server und Skill freigeben
+
+- **Voice Calls** läuft als eigener Prozess. Starte [lokal über stdio](voice-calls/user-guide.md) oder verbinde mehrere Bots über [HTTP mit getrennten Zugängen](voice-calls/konfiguration.md#http-und-zugänge). Gib nur ausgewählten Bots Zugriff. Prüfe zuerst im Modus `simulate`, ob die Regeln greifen. Im Modus `live` kann jeder berechtigte Aufruf Kosten verursachen.
+- **Front Desk** ist ein [Skill für deinen Bot](front-desk/user-guide.md). Kopiere oder verlinke den Skill-Ordner in das Skill-Verzeichnis des Clients. Richte Ereignis, erlaubte Projekte und Kontakt im Bot ein. Du kannst zuerst nur im Chat arbeiten und die Telefonie später freigeben.
+
+## Installation der Orca-Plugins
 
 Installiere jedes gewünschte Plugin einmal auf dem **Desktop, auf dem du die Seitenleiste verwendest**. Für eine erste lokale Messung mit Host Monitor genügt dieser Rechner. Für entfernte Hosts nutzt du bestehende Orca-Kopplungen. Eine reine SSH-Verbindung reicht dafür nicht.
 
@@ -17,7 +24,7 @@ Du brauchst Orca Desktop ab 1.4.312 mit der CLI `orca`, Git, Node.js 24 und npm 
 git clone https://github.com/skowrons/orca-plugins.git
 cd orca-plugins
 npm ci
-npm run build
+npm run build --workspace=plugins
 ```
 
 Der Build erzeugt zwei eigenständige Ordner unter `dist/`. Hast du bereits einen geprüften Build, kannst du direkt dessen Plugin-Ordner verwenden. Die folgenden Beispiele beziehen sich auf das Repo-Verzeichnis.
@@ -64,7 +71,7 @@ Fehlt das Panel, prüfe mit `orca plugin list --json` den Status und den Plugin-
 Bei einer Installation aus einem Ordner kopiert Orca die Dateien. Baue nach einer Änderung am Quellcode das Projekt im ursprünglichen Verzeichnis erneut. Prüfe den neuen Build und aktualisiere das gewünschte Plugin. Für Host Monitor geht das so.
 
 ```sh
-npm run build
+npm run build --workspace=plugins
 orca plugin inspect ./dist/host-monitor --json
 orca plugin update local.host-monitor --json
 ```

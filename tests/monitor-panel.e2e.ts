@@ -4,7 +4,11 @@ import { chromium } from 'playwright-core'
 import { defaults, type Preferences, type Sample } from '../plugins/host-monitor/src/protocol.ts'
 
 test('packaged monitor in narrow and wide Chrome frames', async (t) => {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const executablePath = process.env.ORCA_TEST_BROWSER
+  const browser = await chromium.launch({
+    ...(executablePath ? { executablePath } : { channel: 'chrome' }),
+    headless: true
+  })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 350, height: 680 } })
   page.setDefaultTimeout(4000)

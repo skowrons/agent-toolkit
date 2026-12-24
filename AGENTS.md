@@ -1,6 +1,6 @@
 # Beiträge zu Orca Plugins
 
-Dieses Monorepo enthält npm-Workspaces unter `plugins/*` und `packages/*`. Schreibe die öffentliche Dokumentation auf Deutsch, sprich Leser mit „du“ an und übernimm die Bezeichnungen aus dem Panel. Verwende erfundene Beispiele ohne echte Pfade zu Nutzerprofilen, Chats, Tokens oder Kopplungsadressen.
+Dieses Monorepo enthält npm-Workspaces unter `plugins/*`, `mcp-servers/*` und `packages/*` sowie Skills unter `skills/*`. Schreibe die öffentliche Dokumentation auf Deutsch, sprich Leser mit „du“ an und übernimm die Bezeichnungen aus dem Panel. Verwende erfundene Beispiele ohne echte Pfade zu Nutzerprofilen, Chats, Tokens oder Kopplungsadressen.
 
 ## Dokumentation gehört zur Änderung
 
@@ -19,6 +19,6 @@ Prüfe bei jeder Änderung am Plugin, welche der folgenden Seiten betroffen sind
 
 ## Vor dem Abschluss
 
-1. Führe für Dokuänderungen im Repo-Stamm `node --test tests/docs.test.ts` aus. Der Test prüft die Seiten je Manifest und lokale Linkziele. Kontrolliere Inhalte, Beispiele und Diagramme zusätzlich selbst.
+1. Führe für Dokuänderungen im Repo-Stamm `node --test tests/docs.test.ts` aus. Der Test prüft die Seiten für Plugins, MCP-Server und Skills sowie lokale Linkziele. Kontrolliere Inhalte, Beispiele und Diagramme zusätzlich selbst.
 2. Nutze für Code- und Paketänderungen mit Node.js 24, npm 11, Git und Orca Desktop nach `npm ci` den Befehl `npm run check`. Er enthält auch den Doku-Test.
 3. Führe bei Änderungen am Runtime-Client immer `npm run test:e2e` aus. Die [Integrationstests](README.md#integrationstests) benötigen zusätzlich Codex und Google Chrome. Berichte, welche Prüfungen liefen und welche offen sind.
